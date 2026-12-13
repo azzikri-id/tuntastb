@@ -1,4 +1,5 @@
 // Data demo. Semua nama dan angka di sini fiktif.
+import { DESA } from './aturan.js'
 
 // "Hari ini" di prototipe dibuat tetap supaya tampilan selalu sama saat dipresentasikan.
 export const TODAY = new Date(2026, 11, 14) // Senin, 14 Desember 2026
@@ -64,8 +65,6 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-
-const DESA = ['Sukamaju', 'Cibeureum', 'Margahayu', 'Sukasari', 'Cipadung', 'Mekarwangi']
 
 const RED_AND_YELLOW = [
   {

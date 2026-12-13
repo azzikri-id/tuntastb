@@ -1,5 +1,6 @@
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
+import PhoneNav, { NAV_PASIEN } from './PhoneNav'
 import { PATIENTS, TODAY, addDays, dayShort, TOTAL_DAYS, INTENSIVE_DAYS } from '../data/patients'
 
 export const SARI = PATIENTS.find((p) => p.name === 'Sari Wulandari')
@@ -61,7 +62,7 @@ export function DoseCard({ today, onRecord, interactive }) {
   )
 }
 
-export default function PatientHome({ today = 't', onRecord, interactive = false }) {
+export default function PatientHome({ today = 't', onRecord, onNav, interactive = false }) {
   const week = SARI.strip.slice(-7).map((c, i) => (i === 6 ? today : c))
   const done = week.slice(0, 6).filter((c) => c === 'o' || c === 'p').length
   const labels = week.map((_, i) => dayShort(addDays(TODAY, i - 6)))
@@ -127,6 +128,17 @@ export default function PatientHome({ today = 't', onRecord, interactive = false
         </div>
       </div>
 
+      <button className="ph-card ph-report" onClick={() => onNav?.('keluhan')} tabIndex={interactive ? 0 : -1}>
+        <span className="ph-report__icon">
+          <Icon name="note" size={18} />
+        </span>
+        <span>
+          <b>Ada keluhan setelah minum obat?</b>
+          <small>Laporkan, petugas akan membalas</small>
+        </span>
+        <Icon name="arrow" size={16} />
+      </button>
+
       <div className="ph-pmo">
         <span className="ph-avatar">D</span>
         <div>
@@ -136,24 +148,7 @@ export default function PatientHome({ today = 't', onRecord, interactive = false
       </div>
     </div>
 
-      <nav className="ph-nav" aria-label="Navigasi aplikasi pasien">
-        <span className="is-active">
-          <Icon name="home" size={20} />
-          Beranda
-        </span>
-        <span>
-          <Icon name="history" size={20} />
-          Riwayat
-        </span>
-        <span>
-          <Icon name="chat" size={20} />
-          Tanya Nakes
-        </span>
-        <span>
-          <Icon name="user" size={20} />
-          Akun
-        </span>
-      </nav>
+      <PhoneNav items={NAV_PASIEN} active="home" onNav={onNav} interactive={interactive} />
     </div>
   )
 }

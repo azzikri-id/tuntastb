@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Blister from '../components/Blister'
+import Icon from '../components/Icon'
 import {
   STRIP_DAYS,
   TIER_LABEL,
@@ -63,14 +64,19 @@ export default function Kohort({ patients, sum }) {
             <span> Kepatuhan rata-rata {sum.adherence}%.</span>
           </h1>
         </div>
-        <ul className="kh-legend" aria-label="Keterangan">
-          {LEGEND.map(([k, label]) => (
-            <li key={k}>
-              <span className={`bub bub--${k}`} />
-              {label}
-            </li>
-          ))}
-        </ul>
+        <div className="kh-side">
+          <a className="btn btn--sm kh-add" href="#/daftar">
+            <Icon name="plus" size={16} stroke={2.2} /> Daftarkan pasien
+          </a>
+          <ul className="kh-legend" aria-label="Keterangan">
+            {LEGEND.map(([k, label]) => (
+              <li key={k}>
+                <span className={`bub bub--${k}`} />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
 
       <div className="kh-tools">

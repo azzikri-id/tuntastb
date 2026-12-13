@@ -25,9 +25,12 @@ export default function IslandNav({ view, videoCount, onSearch, onVideo }) {
           <span>Cari pasien atau perintah</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <span className="st-island__me" title="Ns. Rina Kartika · Petugas TB">
+        <a href="#/daftar" className="st-island__add" title="Daftarkan pasien baru" aria-label="Daftarkan pasien baru">
+          <Icon name="plus" size={18} stroke={2.2} />
+        </a>
+        <a href="#/masuk" className="st-island__me" title="Ns. Rina Kartika · Petugas TB. Klik untuk keluar.">
           RK
-        </span>
+        </a>
       </nav>
     </header>
   )

@@ -1,7 +1,9 @@
 # Database
 
-TuntasTB memakai **Cloudflare D1** (SQLite terkelola). Skema lengkap ada di
-[`migrations/0001_skema.sql`](../migrations/0001_skema.sql), data demo di [`db/seed.sql`](../db/seed.sql).
+TuntasTB memakai **Cloudflare D1** (SQLite terkelola). Skema ada di [`migrations/`](../migrations):
+[`0001_skema.sql`](../migrations/0001_skema.sql) untuk tabel awal dan
+[`0002_pendaftaran.sql`](../migrations/0002_pendaftaran.sql) untuk kolom pendaftaran pasien. Data demo ada di
+[`db/seed.sql`](../db/seed.sql).
 
 ## Diagram relasi (ERD)
 
@@ -42,12 +44,18 @@ erDiagram
     TEXT telepon "disamarkan"
     TEXT tipe_tb "SO | RO"
     TEXT tanggal_mulai
+    INTEGER berat_badan "kg, menentukan tablet KDT"
+    TEXT hasil_tes "tcm | bta | klinis"
+    INTEGER setuju_video "0 | 1"
+    TEXT dibuat_pada
+    TEXT sesi_demo "NULL = data dasar"
   }
   pmo {
     INTEGER id PK
     TEXT pasien_id FK "UNIQUE"
     TEXT nama
     TEXT hubungan
+    TEXT telepon "disamarkan"
   }
   dosis_harian {
     TEXT pasien_id PK, FK
@@ -109,7 +117,7 @@ erDiagram
 | --- | --- | --- |
 | `puskesmas` | Fasilitas kesehatan | Demo memakai satu puskesmas fiktif |
 | `petugas` | Petugas TB, dokter, kader | `peran` dibatasi `CHECK` |
-| `pasien` | Identitas dan tanggal mulai pengobatan | Hari ke-berapa dan fase (intensif 56 hari, lanjutan sampai 180) dihitung dari `tanggal_mulai`, tidak disimpan |
+| `pasien` | Identitas, tanggal mulai pengobatan, berat badan, dasar diagnosis, persetujuan video | Hari ke-berapa dan fase (intensif 56 hari, lanjutan sampai 180) dihitung dari `tanggal_mulai`, tidak disimpan. Jumlah tablet KDT dihitung dari `berat_badan`. Kolom pendaftaran kosong untuk pasien demo lama |
 | `pmo` | Pengawas menelan obat | `UNIQUE (pasien_id)`: paling banyak satu PMO aktif per pasien |
 | `dosis_harian` | Status dosis per pasien per hari | Kunci gabungan `(pasien_id, tanggal)`. Inilah sumber "strip blister" 28 hari |
 | `video_dosis` | Video minum obat dan hasil pra-cek | Tiga skor keyakinan 0–1; video ditandai jika `ai_tablet < 0.7` |
@@ -131,14 +139,15 @@ dibaca. Dengan begitu tidak ada dua sumber kebenaran yang bisa saling bertentang
 `ON DELETE CASCADE` untuk data milik pasien.
 
 **Sesi demo untuk demo publik.** Demo terbuka untuk siapa saja, tetapi pengunjung tidak boleh saling menimpa
-data. Kolom `sesi_demo` di `verifikasi` dan `tindak_lanjut` berisi id acak dari browser pengunjung:
+data. Kolom `sesi_demo` di `verifikasi`, `tindak_lanjut`, dan `pasien` berisi id acak dari browser pengunjung:
 
 - Baris dengan `sesi_demo IS NULL` adalah data dasar yang dilihat semua orang.
 - Saat membaca, API mengambil `sesi_demo IS NULL OR sesi_demo = ?`, jadi setiap pengunjung melihat data dasar
   ditambah perubahannya sendiri.
-- "Atur ulang demo" cukup menghapus baris milik sesi itu.
-- Baris sesi dihapus otomatis setelah 7 hari, dan satu sesi dibatasi 300 catatan tindak lanjut, supaya database
-  tidak bisa diisi tanpa batas.
+- "Atur ulang demo" cukup menghapus baris milik sesi itu. Untuk pasien yang didaftarkan sesi itu, baris anaknya
+  (dosis, jadwal, faktor risiko, PMO, tindak lanjut, aktivitas) dihapus dulu baru pasiennya.
+- Baris sesi dihapus otomatis setelah 7 hari. Satu sesi dibatasi 300 catatan tindak lanjut dan 20 pasien baru,
+  supaya database tidak bisa diisi tanpa batas.
 
 Pada sistem sungguhan kolom ini dihapus dan diganti autentikasi petugas.
 

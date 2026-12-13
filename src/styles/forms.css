@@ -1,0 +1,545 @@
+/* Formulir web (halaman masuk, pendaftaran pasien) */
+
+.fm-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fm-field > span:first-child {
+  font-weight: 700;
+  color: var(--tinta);
+}
+.fm-field input,
+.fm-field select,
+.fm-pass {
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font: inherit;
+  font-size: 15px;
+  color: var(--tinta);
+  transition: box-shadow 0.15s;
+}
+.fm-field select {
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235e6b65' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      right 13px center / 12px no-repeat,
+    var(--paper);
+  padding-right: 34px;
+}
+.fm-field input:focus,
+.fm-field select:focus,
+.fm-pass:focus-within {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--daun);
+}
+.fm-field.is-bad input,
+.fm-field.is-bad select,
+.fm-field.is-bad .fm-seg {
+  box-shadow: inset 0 0 0 2px var(--merah);
+}
+.fm-field small {
+  font-size: 12px;
+}
+.fm-error {
+  color: var(--merah);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.fm-pass {
+  display: flex;
+  padding: 0;
+}
+.fm-pass input {
+  box-shadow: none !important;
+  background: transparent;
+}
+.fm-pass button {
+  flex: none;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.fm-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--krem-2);
+}
+.fm-seg button {
+  flex: 1;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fm-seg button.is-on {
+  background: var(--paper);
+  color: var(--tinta);
+  box-shadow: var(--shadow-1);
+}
+.fm-static {
+  padding: 11px 0;
+  font-size: 15px;
+  color: var(--tinta);
+}
+.fm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.fm-check small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fm-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.fm-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  color: transparent;
+}
+.fm-check input:checked + .fm-box {
+  background: var(--daun);
+  color: var(--paper);
+  box-shadow: none;
+}
+.fm-check input:focus-visible + .fm-box {
+  outline: 2px solid var(--kunyit);
+  outline-offset: 2px;
+}
+.fm-check.is-bad .fm-box {
+  box-shadow: inset 0 0 0 2px var(--merah);
+}
+
+/* ---------- pendaftaran pasien ---------- */
+.df {
+  max-width: 1180px;
+}
+.df-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-top: 6px;
+}
+.df-head h1 {
+  margin-top: 6px;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.df-warn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 20px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--kuning-bg);
+  color: var(--kuning-ink);
+  font-size: 14px;
+}
+.df-warn svg {
+  flex: none;
+}
+.df-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.df-form {
+  display: grid;
+  gap: 14px;
+}
+.df-card {
+  margin: 0;
+  padding: 18px 20px 20px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+.df-card legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 0;
+  font-family: var(--f-head);
+  font-weight: 800;
+  font-size: 17px;
+}
+.df-card legend span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sage);
+  color: var(--daun);
+  font-size: 13px;
+}
+.df-card legend + * {
+  clear: both;
+}
+.df-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+.df-card .fm-check + .df-row {
+  margin-top: 16px;
+}
+.fm-field--wide {
+  grid-column: span 2;
+}
+.df-note {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.df-card > .fm-error {
+  display: block;
+  margin-top: 10px;
+}
+.df-server {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--merah-bg);
+}
+.df-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.df-actions .btn:disabled {
+  opacity: 0.6;
+  transform: none;
+}
+.df-sum {
+  position: sticky;
+  top: 86px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--daun-3);
+  color: var(--sage-2);
+  font-size: 14px;
+}
+.df-sum__k {
+  margin-top: 18px;
+  font-family: var(--f-head);
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sage-2);
+  opacity: 0.8;
+}
+.df-sum__k:first-child {
+  margin-top: 0;
+}
+.df-sum__v {
+  margin-top: 4px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--krem);
+}
+.df-sum__v span {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--f-body);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--kunyit);
+}
+.df-sum__note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.07);
+  font-size: 12.5px;
+}
+.df-sched {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid rgb(255 255 255 / 0.12);
+  display: grid;
+  gap: 10px;
+}
+.df-sched li {
+  position: relative;
+  display: grid;
+  font-size: 12.5px;
+}
+.df-sched li::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--daun-3);
+  box-shadow: inset 0 0 0 2px var(--kunyit);
+}
+.df-sched li:first-child::before {
+  background: var(--kunyit);
+}
+.df-sched b {
+  color: var(--krem);
+  font-size: 14px;
+}
+.df-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  font-weight: 700;
+}
+.df-score b {
+  font-family: var(--f-head);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+.df-score.tier-hijau {
+  color: #8fd1a6;
+}
+.df-score.tier-kuning {
+  color: var(--kunyit);
+}
+.df-score.tier-merah {
+  color: var(--coral);
+}
+.df-factors {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.df-factors b {
+  display: inline-block;
+  min-width: 32px;
+  color: var(--krem);
+}
+
+/* tombol tambah pasien di pulau navigasi & kohort */
+.st-island__add {
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--kunyit);
+  color: var(--daun-3);
+  transition: transform 0.2s var(--ease);
+}
+.st-island__add:hover {
+  transform: rotate(90deg);
+}
+.st-island__me {
+  text-decoration: none;
+}
+.kh-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+/* ---------- halaman masuk ---------- */
+.lg-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) 1.1fr;
+}
+.lg-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 36px 44px 44px;
+  background:
+    radial-gradient(circle at 100% 0, rgb(232 163 61 / 0.25) 0 160px, transparent 161px),
+    var(--daun-3);
+  color: var(--krem);
+  overflow: hidden;
+}
+.lg-art__logo {
+  text-decoration: none;
+}
+.lg-art__strip {
+  --s: 38px !important;
+  --g: 12px !important;
+}
+.lg-art__q {
+  max-width: 30ch;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.lg-main {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 36px;
+  padding: 48px 32px;
+}
+.lg-form,
+.lg-demo {
+  width: min(420px, 100%);
+}
+.lg-form {
+  display: grid;
+  gap: 16px;
+}
+.lg-form h1 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.lg-sub {
+  margin-top: -10px;
+  color: var(--muted);
+}
+.lg-submit {
+  justify-content: center;
+  margin-top: 4px;
+}
+.lg-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lg-note svg {
+  flex: none;
+}
+.lg-demo {
+  padding-top: 28px;
+  border-top: 1px dashed var(--line-2);
+}
+.lg-demo h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.lg-demo ul {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lg-demo a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  text-decoration: none;
+  font-size: 15px;
+  transition: transform 0.2s var(--ease);
+}
+.lg-demo a:hover {
+  transform: translateY(-2px);
+}
+.lg-demo a > span:nth-child(2) {
+  flex: 1;
+}
+.lg-demo b {
+  font-family: var(--f-head);
+}
+.lg-demo small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lg-demo__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sage);
+  color: var(--daun);
+}
+.lg-demo .arrow {
+  color: var(--faint);
+}
+
+@media (max-width: 960px) {
+  .df-grid {
+    grid-template-columns: 1fr;
+  }
+  .df-sum {
+    position: static;
+  }
+}
+@media (max-width: 860px) {
+  .lg-page {
+    grid-template-columns: 1fr;
+  }
+  .lg-art {
+    padding: 24px;
+    gap: 24px;
+  }
+  .lg-art__strip {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .df-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fm-seg button {
+    padding: 7px 4px;
+    font-size: 13px;
+  }
+  .df-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -58,9 +58,47 @@ it('input tidak valid ditolak', async () => {
   assert.equal((await fetch(`${BASIS}/api/verifikasi`)).status, 405)
   assert.equal((await fetch(`${BASIS}/api/tidak-ada`)).status, 404)
 })
+const BARU = {
+  nama: 'Pasien Uji',
+  umur: 40,
+  jenisKelamin: 'L',
+  desa: 'Sukamaju',
+  rt: '02',
+  telepon: '081234567890',
+  hasilTes: 'bta',
+  beratBadan: 60,
+  pmo: { nama: 'Keluarga Uji', hubungan: 'istri', telepon: '' },
+  setujuVideo: true,
+}
+let idBaru
+it('pendaftaran pasien baru: data salah ditolak per kolom', async () => {
+  const r = await kirim('/api/pasien', { sesi: SESI, ...BARU, umur: 9, telepon: '12', beratBadan: 20 }, 400)
+  assert.deepEqual(Object.keys(r.galat).sort(), ['beratBadan', 'telepon', 'umur'])
+  await kirim('/api/pasien', { sesi: SESI, ...BARU, pmo: null, setujuVideo: false }, 400)
+  // tipe data aneh harus ditolak dengan 400, bukan membuat server galat
+  const aneh = await kirim('/api/pasien', { sesi: SESI, ...BARU, nama: 12345, desa: 'Luar Wilayah', pmo: { nama: 7, hubungan: 'istri' } }, 400)
+  assert.deepEqual(Object.keys(aneh.galat).sort(), ['desa', 'nama', 'pmoNama'])
+})
+it('pendaftaran pasien baru tersimpan dan mulai minum obat hari ini', async () => {
+  const r = await kirim('/api/pasien', { sesi: SESI, ...BARU }, 201)
+  assert.match(r.id, /^TB-SKM-\d{4}$/)
+  idBaru = r.id
+  const list = await ambil(SESI)
+  assert.equal(list.length, 48)
+  const p = list.find((x) => x.id === idBaru)
+  assert.equal(p.strip.at(-1), 't')
+  assert.equal(p.strip.slice(0, 27).join(''), '-'.repeat(27))
+  assert.equal(p.phone, '0812-••••-7890')
+})
+it('pasien baru hanya terlihat oleh sesi yang mendaftarkan', async () => {
+  const lain = await ambil(SESI_LAIN)
+  assert.equal(lain.length, 47)
+  assert.ok(!lain.some((x) => x.id === idBaru))
+})
 it('atur ulang demo mengembalikan kondisi awal', async () => {
   await kirim('/api/demo/reset', { sesi: SESI })
   const p = await ambil(SESI)
+  assert.equal(p.length, 47)
   assert.equal(p.find((x) => x.id === video.id).strip.at(-1), 'v')
   assert.equal(p.find((x) => x.id === pasien[0].id).handled, null)
 })

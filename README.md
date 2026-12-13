@@ -10,6 +10,7 @@
   <a href="https://tuntastb.pages.dev"><b>Lihat demo langsung</b></a> ·
   <a href="https://tuntastb.pages.dev/#/petugas">Dasbor petugas</a> ·
   <a href="https://tuntastb.pages.dev/#/pasien">Aplikasi pasien</a> ·
+  <a href="https://tuntastb.pages.dev/#/kader">Aplikasi kader</a> ·
   <a href="docs/prd.md">PRD</a> ·
   <a href="docs/database.md">Database</a> ·
   <a href="docs/api.md">API</a>
@@ -57,9 +58,10 @@ tidak datang mengambil obat.
 
 | Untuk | Yang dilakukan TuntasTB |
 | --- | --- |
-| **Pasien** | Satu tugas utama per hari: rekam minum obat. Strip 28 hari berbentuk blister obat menunjukkan kemajuan, dan pencapaian fase (hari ke-56, ke-180) dirayakan. |
-| **PMO** (pengawas menelan obat) | Bisa mengonfirmasi dosis saat pasien tidak bisa merekam video, sehingga dosis tetap tercatat. |
-| **Petugas puskesmas** | Antrean "Hari ini" yang diurutkan berdasarkan skor risiko putus obat, verifikasi video dengan hasil pra-cek, dan pencatatan tindak lanjut dalam beberapa tombol. |
+| **Pasien** | Satu tugas utama per hari: rekam minum obat. Strip berbentuk blister obat menunjukkan kemajuan, riwayat 180 hari, lapor keluhan yang langsung memilah mana yang normal dan mana yang harus ke puskesmas hari itu, dan pencapaian fase yang dirayakan. |
+| **PMO** (pengawas menelan obat) | Mengonfirmasi dosis saat pasien tidak bisa merekam video, beserta alasannya, sehingga dosis tetap tercatat dan petugas tahu bedanya. |
+| **Kader** | Daftar kunjungan rumah yang otomatis terisi dari tindak lanjut petugas, hitung sisa tablet untuk memeriksa kepatuhan, dan skrining gejala TBC pada kontak serumah. |
+| **Petugas puskesmas** | Antrean "Hari ini" yang diurutkan berdasarkan skor risiko putus obat, verifikasi video dengan hasil pra-cek, pencatatan tindak lanjut dalam beberapa tombol, dan pendaftaran pasien baru yang langsung menghitung dosis, jadwal, dan skor awal. |
 
 ### Skor risiko putus obat
 
@@ -72,8 +74,9 @@ menampilkan *mengapa* skornya sekian.
 | 40–69 | **Pantau** | kepatuhan 14 hari menurun, akan pindah kerja, nomor HP tidak aktif |
 | di bawah 40 | **Sesuai jalur** | faktor dasar (usia, jarak ke puskesmas), dua minggu pertama pengobatan |
 
-Pada prototipe ini faktor dan poinnya sudah dihitung di data demo (tabel `faktor_risiko`). Mesin aturan yang
-menghitungnya otomatis dari data harian adalah langkah berikutnya.
+Pada prototipe ini faktor dan poin pasien demo sudah dihitung di data (tabel `faktor_risiko`). Pasien yang baru
+didaftarkan mendapat faktor awal dari aturan di [`src/data/aturan.js`](src/data/aturan.js), yang dipakai bersama
+oleh formulir dan API. Mesin aturan yang menghitung ulang skor dari data harian adalah langkah berikutnya.
 
 ## Tampilan
 
@@ -82,8 +85,15 @@ menghitungnya otomatis dari data harian adalah langkah berikutnya.
 | ![Dasbor petugas](docs/screenshots/dasbor.png) | ![Verifikasi video](docs/screenshots/verifikasi-video.png) |
 | **Catat tindak lanjut** | **Kohort: dinding strip 28 hari** |
 | ![Catat tindak lanjut](docs/screenshots/tindak-lanjut.png) | ![Kohort](docs/screenshots/kohort.png) |
-| **Aplikasi pasien** | **Dasbor di HP** |
-| ![Aplikasi pasien](docs/screenshots/aplikasi-pasien.png) | <img src="docs/screenshots/dasbor-mobile.png" alt="Dasbor di layar HP" width="300"> |
+| **Pendaftaran pasien** | **Aplikasi pasien** |
+| ![Pendaftaran pasien](docs/screenshots/pendaftaran.png) | ![Aplikasi pasien](docs/screenshots/aplikasi-pasien.png) |
+
+**Aplikasi HP:** riwayat 180 hari dan lapor keluhan (pasien), konfirmasi dosis (PMO), kunjungan rumah dan kontak
+serumah (kader).
+
+![Layar aplikasi pasien, PMO, dan kader](docs/screenshots/layar-hp.png)
+
+<p align="center"><img src="docs/screenshots/dasbor-mobile.png" alt="Dasbor petugas di layar HP" width="300"><br><sub>Dasbor petugas juga bisa dipakai di HP</sub></p>
 
 ## Coba demonya
 
@@ -94,7 +104,11 @@ Buka **https://tuntastb.pages.dev**. Tidak perlu akun.
 | [`/#/`](https://tuntastb.pages.dev/#/) | Halaman depan dengan animasi: strip blister, garis waktu 180 hari, cerita cara kerja |
 | [`/#/petugas`](https://tuntastb.pages.dev/#/petugas) | Dasbor petugas: ringkasan satu kalimat, antrean berdasarkan risiko, panel detail pasien |
 | [`/#/kohort`](https://tuntastb.pages.dev/#/kohort) | Strip 28 hari semua pasien, bisa disaring dan diurutkan |
-| [`/#/pasien`](https://tuntastb.pages.dev/#/pasien) | Aplikasi pasien di bingkai HP: beranda, rekam minum obat, pencapaian fase |
+| [`/#/daftar`](https://tuntastb.pages.dev/#/daftar) | Pendaftaran pasien baru dan PMO; tablet KDT, jadwal, dan skor awal dihitung saat mengetik |
+| [`/#/pasien`](https://tuntastb.pages.dev/#/pasien) | Aplikasi pasien di bingkai HP: masuk dan persetujuan, beranda, rekam minum obat, riwayat 180 hari, lapor keluhan, pencapaian fase |
+| [`/#/pmo`](https://tuntastb.pages.dev/#/pmo) | Aplikasi PMO: status minum obat hari ini, konfirmasi dosis, tanda bahaya |
+| [`/#/kader`](https://tuntastb.pages.dev/#/kader) | Aplikasi kader: tugas kunjungan, catat kunjungan rumah, periksa kontak serumah |
+| [`/#/masuk`](https://tuntastb.pages.dev/#/masuk) | Halaman masuk petugas, dengan pintasan ke setiap peran demo |
 
 Dasbor dirancang untuk dipakai dengan papan ketik, karena petugas memprosesnya setiap pagi:
 
@@ -106,7 +120,9 @@ Dasbor dirancang untuk dipakai dengan papan ketik, karena petugas memprosesnya s
 | `V` | Verifikasi video (`Enter` terima, `R` minta rekam ulang, `→` lewati) |
 | `Esc` | Tutup |
 
-Keputusan verifikasi dan tindak lanjut **tersimpan di database** dan tetap ada setelah halaman dimuat ulang.
+Keputusan verifikasi, tindak lanjut, dan pasien baru **tersimpan di database** dan tetap ada setelah halaman dimuat
+ulang. Coba catat "Kunjungan rumah" untuk seorang pasien di dasbor, lalu buka aplikasi kader: tugasnya sudah ada di
+sana.
 Setiap pengunjung mendapat sesi demo sendiri, jadi perubahan Anda tidak terlihat oleh pengunjung lain.
 Untuk mengembalikan demo ke kondisi awal, buka `Ctrl K` lalu pilih **Atur ulang demo saya**.
 
@@ -117,7 +133,7 @@ Untuk mengembalikan demo ke kondisi awal, buka `Ctrl K` lalu pilih **Atur ulang 
 ```mermaid
 flowchart LR
   subgraph Browser
-    A["React 19 SPA<br/>landing · dasbor · aplikasi pasien"]
+    A["React 19 SPA<br/>landing · dasbor · aplikasi pasien, PMO, kader"]
   end
   subgraph Cloudflare
     B["Pages<br/>aset statis + _headers"]
@@ -196,10 +212,11 @@ npm run deploy
 
 ```
 src/
-  data/           patients.js (data demo + aturan kelompok risiko), api.js (klien API)
-  staff/          dasbor petugas: StaffApp, Today, Kohort, CommandPalette, VideoReview, FollowUp
-  screens/        layar aplikasi pasien (dipakai di landing dan demo pasien)
-  pages/          Landing, PatientDemo
+  data/           patients.js (data demo + kelompok risiko), aturan.js (dosis, jadwal, validasi;
+                  dipakai juga oleh API), api.js (klien API)
+  staff/          dasbor petugas: StaffApp, Today, Kohort, Daftar, CommandPalette, VideoReview, FollowUp
+  screens/        layar aplikasi pasien, PMO, dan kader (dipakai di landing dan demo HP)
+  pages/          Landing, MobileDemo (pasien · PMO · kader), Masuk
   components/     Blister, Icon, Logo, PhoneFrame, CountUp
   hooks/          useInView, useFitScale
   styles/         token warna + CSS per bagian
@@ -213,7 +230,9 @@ docs/             dokumentasi database, API, tangkapan layar
 ## Batasan prototipe
 
 - Pra-cek video adalah **simulasi**: nilai keyakinan sudah ada di data demo, belum ada model visi komputer.
-- Belum ada login dan pembagian hak akses; semua aksi dicatat atas nama satu petugas demo.
+- Halaman masuk dan kode SMS hanya tampilan: belum ada autentikasi dan pembagian hak akses, semua aksi dicatat
+  atas nama satu petugas demo.
+- Laporan keluhan pasien dan hasil kunjungan kader belum disimpan ke database.
 - Ini bukan perangkat medis dan tidak memberi diagnosis. Skor risiko adalah alat bantu prioritas.
 - Data pasien, nomor telepon, dan nama puskesmas fiktif.
 

@@ -1,0 +1,141 @@
+import Blister from '../components/Blister'
+import Icon from '../components/Icon'
+import PhoneNav, { NAV_PASIEN } from './PhoneNav'
+import { SARI } from './PatientHome'
+import { STRIP_DAYS, TOTAL_DAYS, INTENSIVE_DAYS, addDays, dayShort, fmtShort, fmtWithDay } from '../data/patients'
+
+const LEMBAR = 28 // satu lembar blister = 28 hari
+const PATOK = [
+  { day: INTENSIVE_DAYS, label: 'Cek dahak', sub: 'masuk fase lanjutan' },
+  { day: 150, label: 'Cek dahak', sub: 'bulan ke-5' },
+  { day: TOTAL_DAYS, label: 'Tuntas', sub: 'cek dahak akhir' },
+]
+
+/** Riwayat 180 hari: lembar blister 28 hari yang sedang berjalan, perjalanan 6 bulan, dan catatan penting. */
+export default function PatientHistory({ today = 't', onNav, interactive = false }) {
+  const hari = SARI.strip.slice(STRIP_DAYS - SARI.day) // hari ke-1 sampai hari ini
+  hari[hari.length - 1] = today
+  const lalu = hari.slice(0, -1)
+  const diminum = lalu.filter((c) => c === 'o' || c === 'p').length
+  const terlewat = lalu.filter((c) => c === 'm').length
+  const persen = Math.round((diminum / lalu.length) * 100)
+
+  const lembarKe = Math.floor((SARI.day - 1) / LEMBAR)
+  const awalLembar = lembarKe * LEMBAR
+  const isiLembar = Array.from({ length: LEMBAR }, (_, i) => hari[awalLembar + i] ?? '-')
+  const tglAwal = addDays(SARI.startDate, awalLembar)
+  const tglAkhir = addDays(tglAwal, LEMBAR - 1)
+  const jumlahLembar = Math.ceil(TOTAL_DAYS / LEMBAR)
+
+  const catatan = lalu
+    .map((c, i) => ({ c, date: addDays(SARI.startDate, i) }))
+    .filter((x) => x.c === 'm' || x.c === 'p')
+    .reverse()
+
+  return (
+    <div className="ph-screen-wrap">
+      <div className="ph-screen ph-hist">
+        <header className="ph-hist__top">
+          <p className="ph-title">Riwayat minum obat</p>
+          <p className="ph-hello">
+            Mulai {fmtShort(SARI.startDate)} · hari ke-{SARI.day} dari {TOTAL_DAYS}
+          </p>
+        </header>
+
+        <section className="ph-stats" aria-label="Ringkasan">
+          <div>
+            <b>{diminum}</b>
+            <span>dosis diminum</span>
+          </div>
+          <div>
+            <b>{terlewat}</b>
+            <span>terlewat</span>
+          </div>
+          <div>
+            <b>{persen}%</b>
+            <span>kepatuhan</span>
+          </div>
+        </section>
+
+        <section className="ph-card ph-sheet">
+          <div className="ph-sheet__head">
+            <p>
+              Lembar {lembarKe + 1} <span>dari {jumlahLembar}</span>
+            </p>
+            <small>
+              {fmtShort(tglAwal)} – {fmtShort(tglAkhir)}
+            </small>
+          </div>
+          <div className="ph-sheet__days" aria-hidden="true">
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i}>{dayShort(addDays(tglAwal, i))}</span>
+            ))}
+          </div>
+          <Blister strip={isiLembar} size="md" cols={7} endDate={tglAkhir} showDates />
+          <ul className="ph-sheet__key">
+            <li>
+              <span className="bub bub--ok" /> Video
+            </li>
+            <li>
+              <span className="bub bub--pmo" /> Lewat PMO
+            </li>
+            <li>
+              <span className="bub bub--miss" /> Terlewat
+            </li>
+            <li>
+              <span className="bub bub--none" /> Belum
+            </li>
+          </ul>
+        </section>
+
+        <section className="ph-journey">
+          <p className="ph-sec">Perjalanan {TOTAL_DAYS} hari</p>
+          <div className="ph-journey__track">
+            {Array.from({ length: jumlahLembar }, (_, i) => {
+              const panjang = Math.min(LEMBAR, TOTAL_DAYS - i * LEMBAR)
+              const isi = Math.max(0, Math.min(panjang, SARI.day - i * LEMBAR))
+              return (
+                <span key={i} style={{ flexGrow: panjang }} className={i * LEMBAR < INTENSIVE_DAYS ? 'is-int' : ''}>
+                  <i style={{ width: `${(isi / panjang) * 100}%` }} />
+                </span>
+              )
+            })}
+          </div>
+          <ul className="ph-journey__marks">
+            {PATOK.map((m) => (
+              <li key={m.day} style={{ left: `${(m.day / TOTAL_DAYS) * 100}%` }}>
+                <Icon name={m.day === TOTAL_DAYS ? 'flag' : 'flask'} size={14} />
+              </li>
+            ))}
+          </ul>
+          <ol className="ph-journey__list">
+            {PATOK.map((m) => (
+              <li key={m.day}>
+                <b>Hari {m.day}</b> {m.label}, {m.sub}
+                <span>{fmtShort(addDays(SARI.startDate, m.day - 1))}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section>
+          <p className="ph-sec">Catatan</p>
+          <ul className="ph-notes">
+            {catatan.map(({ c, date }) => (
+              <li key={date.toISOString()}>
+                <span className={`bub bub--${c === 'm' ? 'miss' : 'pmo'}`} />
+                <div>
+                  <b>{c === 'm' ? 'Terlewat' : 'Diawasi Mas Dimas (PMO)'}</b>
+                  <small>
+                    {fmtWithDay(date)} · {c === 'm' ? 'tidak ada video atau konfirmasi PMO' : 'dosis diminum tanpa video'}
+                  </small>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <PhoneNav items={NAV_PASIEN} active="riwayat" onNav={onNav} interactive={interactive} />
+    </div>
+  )
+}

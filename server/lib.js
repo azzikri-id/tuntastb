@@ -47,11 +47,23 @@ export function bersihkanSesiLama(db) {
   return [
     db.prepare(`DELETE FROM verifikasi WHERE sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
     db.prepare(`DELETE FROM tindak_lanjut WHERE sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
+    ...hapusPasien(db, `sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
   ]
 }
 
-/** Batas catatan tindak lanjut per sesi demo. */
+/** Hapus pasien yang memenuhi kondisi beserta semua data miliknya (anak dulu, baru pasien). */
+export function hapusPasien(db, kondisi, ...ikat) {
+  const pilih = `SELECT id FROM pasien WHERE ${kondisi}`
+  const anak = ['dosis_harian', 'pmo', 'faktor_risiko', 'jadwal', 'aktivitas', 'tindak_lanjut']
+  return [
+    ...anak.map((t) => db.prepare(`DELETE FROM ${t} WHERE pasien_id IN (${pilih})`).bind(...ikat)),
+    db.prepare(`DELETE FROM pasien WHERE ${kondisi}`).bind(...ikat),
+  ]
+}
+
+/** Batas data per sesi demo. */
 export const MAKS_TINDAKAN_PER_SESI = 300
+export const MAKS_PASIEN_PER_SESI = 20
 
 export function tambahHari(iso, n) {
   const [y, m, d] = iso.split('-').map(Number)

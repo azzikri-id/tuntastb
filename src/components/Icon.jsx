@@ -118,6 +118,13 @@ const PATHS = {
     </>
   ),
   skip: <path d="M6 6l7 6-7 6M15 6v12" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  logout: (
+    <>
+      <path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4" />
+      <path d="M10 16.5L5.5 12 10 7.5M5.5 12H15" />
+    </>
+  ),
   flag: (
     <>
       <path d="M6 21V4" />

@@ -8,6 +8,7 @@ Basis URL demo: `https://tuntastb.pages.dev`
 | Metode | Alamat | Fungsi |
 | --- | --- | --- |
 | `GET` | `/api/pasien?sesi=…` | Semua pasien beserta strip 28 hari, faktor risiko, jadwal, video hari ini |
+| `POST` | `/api/pasien` | Daftarkan pasien baru beserta PMO |
 | `POST` | `/api/verifikasi` | Simpan keputusan petugas atas video hari ini |
 | `POST` | `/api/tindak-lanjut` | Catat tindakan petugas untuk seorang pasien |
 | `POST` | `/api/demo/reset` | Hapus semua perubahan milik sesi demo |
@@ -63,6 +64,42 @@ curl "https://tuntastb.pages.dev/api/pasien?sesi=contoh-sesi-123"
 - `handled` adalah tindakan terakhir (tindak lanjut atau permintaan rekam ulang), atau `null`.
 - Hari pengobatan, fase, dan total skor tidak dikirim; frontend menghitungnya dengan `hydrate()` di
   [`src/data/patients.js`](../src/data/patients.js).
+- Daftar berisi pasien dasar ditambah pasien yang didaftarkan oleh sesi ini saja.
+
+## `POST /api/pasien`
+
+```bash
+curl -X POST https://tuntastb.pages.dev/api/pasien \
+  -H "content-type: application/json" \
+  -d '{"sesi":"contoh-sesi-123","nama":"Ratih Puspitasari","umur":36,"jenisKelamin":"P","desa":"Cipadung",
+       "rt":"04","telepon":"081234567890","hasilTes":"tcm","beratBadan":52,
+       "pmo":{"nama":"Hendra","hubungan":"suami","telepon":"081298765432"},"setujuVideo":true}'
+```
+
+| Field | Nilai |
+| --- | --- |
+| `nama` | Teks, 3–60 huruf |
+| `umur` | Bilangan bulat 15–110 (pasien anak memakai alur lain) |
+| `jenisKelamin` | `L` atau `P` |
+| `desa` | Salah satu desa di wilayah puskesmas (`DESA` di [`src/data/aturan.js`](../src/data/aturan.js)) |
+| `rt` | 1–3 angka |
+| `telepon` | Diawali `08`, 10–13 angka. Disimpan tersamar, misalnya `0812-••••-7890` |
+| `hasilTes` | `tcm`, `bta`, atau `klinis` |
+| `beratBadan` | Bilangan bulat 30–150 kg; menentukan jumlah tablet KDT |
+| `pmo` | Opsional: `{ nama, hubungan, telepon? }`, `hubungan` salah satu dari `HUBUNGAN_PMO` |
+| `setujuVideo` | `true` atau `false`. Tanpa persetujuan video, `pmo` wajib diisi |
+
+Validasinya memakai fungsi `cekPendaftaran()` yang sama dengan formulir. Server lalu menyimpan dalam satu
+transaksi: data pasien (mulai minum obat hari ini, tipe `SO`), dosis hari ini berstatus `belum`, jadwal ambil obat
+(hari ke-15) dan cek dahak (hari ke-56), faktor risiko awal, dan PMO. NIK tidak dikirim ke server.
+
+Jawaban: `201` dengan `{ "ok": true, "id": "TB-SKM-0431" }`. Nomor register dibuat berurutan oleh server.
+
+Jika ada kolom yang salah, jawabannya `400` dengan pesan per kolom:
+
+```json
+{ "ok": false, "pesan": "Data belum lengkap.", "galat": { "umur": "Umur 15–110 tahun (pasien anak memakai alur lain).", "telepon": "Nomor HP diawali 08, 10–13 angka." } }
+```
 
 ## `POST /api/verifikasi`
 
@@ -102,7 +139,8 @@ curl -X POST https://tuntastb.pages.dev/api/demo/reset \
   -H "content-type: application/json" -d '{"sesi":"contoh-sesi-123"}'
 ```
 
-Menghapus baris `verifikasi` dan `tindak_lanjut` milik sesi tersebut. Data dasar tidak tersentuh.
+Menghapus baris `verifikasi` dan `tindak_lanjut` milik sesi tersebut, serta pasien yang didaftarkan sesi itu
+beserta semua data turunannya. Data dasar tidak tersentuh.
 
 ## Galat
 
@@ -110,16 +148,19 @@ Galat dijawab dengan `{ "ok": false, "pesan": "…" }` dan kode status yang sesu
 
 | Kode | Kapan |
 | --- | --- |
-| `400` | Body bukan JSON, lebih dari 2 KB, `sesi` tidak valid, atau nilai di luar daftar yang diizinkan |
+| `400` | Body bukan JSON, lebih dari 2 KB (4 KB untuk pendaftaran), `sesi` tidak valid, atau nilai di luar daftar yang diizinkan |
 | `404` | Pasien atau video hari ini tidak ditemukan, atau alamat API tidak dikenal |
 | `405` | Metode salah (header `Allow` menyebut metode yang benar) |
-| `429` | Sesi sudah mencapai 300 catatan tindak lanjut |
+| `409` | Nomor register bentrok dengan pendaftaran lain di saat yang sama, dua kali berturut-turut |
+| `429` | Sesi sudah mencapai 300 catatan tindak lanjut atau 20 pasien baru |
 | `500` | Gagal membaca atau menulis database |
 
 ## Keamanan
 
 - Semua query memakai prepared statement dengan parameter, tidak ada SQL yang dirangkai dari input.
-- Body dibatasi 2 KB dan harus `application/json`.
+- Body dibatasi 2 KB (4 KB untuk pendaftaran) dan harus `application/json`.
+- Nomor HP disimpan tersamar dan NIK tidak disimpan sama sekali, karena ini demo publik.
+- Data sesi demo, termasuk pasien yang didaftarkan pengunjung, dibersihkan otomatis setelah 7 hari.
 - Middleware [`functions/api/_middleware.js`](../functions/api/_middleware.js) menolak alamat dan metode yang
   tidak terdaftar sebelum mencapai endpoint.
 - Header keamanan situs (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`)

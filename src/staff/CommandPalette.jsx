@@ -11,7 +11,7 @@ const COMMANDS = [
     hint: 'V',
     run: ({ openVideo }) => openVideo(),
   },
-  { id: 'today', label: 'Buka daftar Hari ini', icon: 'calendar', run: () => (window.location.hash = '/petugas') },
+  { id: 'today', label: 'Buka antrean Hari ini', icon: 'calendar', run: () => (window.location.hash = '/petugas') },
   { id: 'kohort', label: 'Buka Kohort (dinding strip)', icon: 'people', run: () => (window.location.hash = '/kohort') },
   {
     id: 'green',
@@ -22,9 +22,12 @@ const COMMANDS = [
       setGreenOpen(true)
     },
   },
+  { id: 'daftar', label: 'Daftarkan pasien baru', icon: 'plus', run: () => (window.location.hash = '/daftar') },
   { id: 'patient', label: 'Lihat aplikasi pasien', icon: 'user', run: () => (window.location.hash = '/pasien') },
+  { id: 'kader', label: 'Lihat aplikasi kader', icon: 'house', run: () => (window.location.hash = '/kader') },
   { id: 'reset', label: 'Atur ulang demo saya', icon: 'sync', run: ({ resetDemo }) => resetDemo() },
   { id: 'home', label: 'Ke halaman depan TuntasTB', icon: 'home', run: () => (window.location.hash = '/') },
+  { id: 'keluar', label: 'Keluar', icon: 'logout', run: () => (window.location.hash = '/masuk') },
 ]
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

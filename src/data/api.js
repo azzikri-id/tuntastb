@@ -51,7 +51,11 @@ async function kirim(path, body) {
     body: JSON.stringify({ sesi: sesiDemo(), ...body }),
   })
   const data = await r.json().catch(() => ({}))
-  if (!r.ok || !data.ok) throw new Error(data.pesan ?? `Gagal (${r.status})`)
+  if (!r.ok || !data.ok) {
+    const e = new Error(data.pesan ?? `Gagal (${r.status})`)
+    e.galat = data.galat
+    throw e
+  }
   return data
 }
 
@@ -59,3 +63,4 @@ export const simpanVerifikasi = (pasienId, keputusan) => kirim('/api/verifikasi'
 export const simpanTindakLanjut = (pasienId, jenis, catatan) =>
   kirim('/api/tindak-lanjut', { pasienId, jenis, catatan })
 export const aturUlangDemo = () => kirim('/api/demo/reset', {})
+export const daftarkanPasien = (data) => kirim('/api/pasien', data)

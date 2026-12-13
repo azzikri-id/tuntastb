@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { PATIENTS, STRIP_DAYS, summarize } from '../data/patients'
-import { ambilPasien, aturUlangDemo, simpanTindakLanjut, simpanVerifikasi } from '../data/api'
+import { PATIENTS, STRIP_DAYS, TODAY, addDays, hydrate, summarize, toISODate } from '../data/patients'
+import { ambilPasien, aturUlangDemo, daftarkanPasien, simpanTindakLanjut, simpanVerifikasi } from '../data/api'
+import { JADWAL_AWAL, faktorAwal, samarkanTelepon } from '../data/aturan'
+import Daftar from './Daftar'
 import IslandNav from './IslandNav'
 import CommandPalette from './CommandPalette'
 import VideoReview from './VideoReview'
@@ -65,8 +67,9 @@ export default function StaffApp({ view, query }) {
     if (!query.p) return
     setSelectedId(query.p)
     setPane('detail')
-    const p = PATIENTS.find((x) => x.id === query.p)
+    const p = patients.find((x) => x.id === query.p)
     if (p?.tier === 'hijau') setGreenOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.p])
 
   useEffect(() => {
@@ -75,12 +78,15 @@ export default function StaffApp({ view, query }) {
     return () => clearTimeout(id)
   }, [toast])
 
-  const select = useCallback((id) => {
-    setSelectedId(id)
-    setPane('detail')
-    const p = PATIENTS.find((x) => x.id === id)
-    if (p?.tier === 'hijau') setGreenOpen(true)
-  }, [])
+  const select = useCallback(
+    (id) => {
+      setSelectedId(id)
+      setPane('detail')
+      const p = patients.find((x) => x.id === id)
+      if (p?.tier === 'hijau') setGreenOpen(true)
+    },
+    [patients],
+  )
 
   const openVideo = useCallback(
     (startId) => {
@@ -106,6 +112,21 @@ export default function StaffApp({ view, query }) {
     const p = patients.find((x) => x.id === id)
     setToast(`Tindak lanjut untuk ${p.name} dicatat: ${option.label.toLowerCase()}.`)
     simpan(() => simpanTindakLanjut(id, option.code, note))
+  }
+
+  const daftarkan = async (data) => {
+    let id
+    if (sumber === 'd1') {
+      ;({ id } = await daftarkanPasien(data))
+      await muat()
+    } else {
+      const p = pasienLokal(data, patients)
+      id = p.id
+      setPatients((list) => [...list, p])
+    }
+    setGreenOpen(true)
+    window.location.hash = `/petugas?p=${id}`
+    setToast(`${data.nama.trim()} terdaftar dengan nomor ${id}. Mulai minum obat hari ini.`)
   }
 
   const resetDemo = async () => {
@@ -164,7 +185,9 @@ export default function StaffApp({ view, query }) {
     <div className="st">
       <IslandNav view={view} videoCount={sum.videos.length} onSearch={() => setPalette(true)} onVideo={() => openVideo()} />
 
-      {view === 'today' ? (
+      {view === 'daftar' ? (
+        <Daftar sumber={sumber} onSubmit={daftarkan} />
+      ) : view === 'today' ? (
         <Today
           sumber={sumber}
           sum={sum}
@@ -219,4 +242,28 @@ export default function StaffApp({ view, query }) {
       </div>
     </div>
   )
+}
+
+/** Pasien baru tanpa database (mode lokal): dibentuk dengan aturan yang sama seperti API. */
+function pasienLokal(d, list) {
+  const nomor = Math.max(...list.map((p) => Number(p.id.slice(-4)))) + 1
+  return hydrate({
+    id: `TB-SKM-${String(nomor).padStart(4, '0')}`,
+    name: d.nama.trim(),
+    age: d.umur,
+    sex: d.jenisKelamin,
+    desa: d.desa,
+    rt: String(d.rt).padStart(2, '0'),
+    phone: samarkanTelepon(d.telepon),
+    startDate: toISODate(TODAY),
+    pmo: d.pmo ? { name: d.pmo.nama.trim(), rel: d.pmo.hubungan } : null,
+    strip: [...Array(STRIP_DAYS - 1).fill('-'), 't'],
+    reasons: faktorAwal({ adaPmo: Boolean(d.pmo), setujuVideo: d.setujuVideo }),
+    nextPickup: toISODate(addDays(TODAY, JADWAL_AWAL.ambilObat)),
+    nextSputum: toISODate(addDays(TODAY, JADWAL_AWAL.cekDahak)),
+    sputumMonth: 2,
+    log: null,
+    video: null,
+    handled: null,
+  })
 }

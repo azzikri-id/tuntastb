@@ -131,6 +131,7 @@ function activity(p) {
     if (code === 'v') out.push({ day, text: 'Video masuk, menunggu verifikasi' })
     if (code === 'm') out.push({ day, text: 'Dosis terlewat, pengingat dikirim ke PMO' })
   }
+  if (p.day === 1) out.push({ day: dayShort(TODAY), text: 'Didaftarkan, mulai minum obat hari ini' })
   return out
 }
 
@@ -229,7 +230,7 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
             <dl className="st-stats">
               <div>
                 <dt>Kepatuhan</dt>
-                <dd>{adh}%</dd>
+                <dd>{p.day > 1 ? `${adh}%` : '—'}</dd>
               </div>
               <div>
                 <dt>Terlewat</dt>

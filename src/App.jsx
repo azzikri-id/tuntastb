@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Landing from './pages/Landing'
-import PatientDemo from './pages/PatientDemo'
+import MobileDemo from './pages/MobileDemo'
+import Masuk from './pages/Masuk'
 import StaffApp from './staff/StaffApp'
 
 function parse(hash) {
@@ -28,13 +29,19 @@ export default function App() {
     const titles = {
       '/petugas': 'Hari ini · TuntasTB Petugas',
       '/kohort': 'Kohort · TuntasTB Petugas',
+      '/daftar': 'Daftarkan pasien · TuntasTB Petugas',
       '/pasien': 'Aplikasi pasien · TuntasTB',
+      '/pmo': 'Aplikasi PMO · TuntasTB',
+      '/kader': 'Aplikasi kader · TuntasTB',
+      '/masuk': 'Masuk · TuntasTB',
     }
     document.title = titles[route.path] ?? 'TuntasTB · Pendamping pengobatan TBC'
   }, [route.path])
 
-  if (route.path === '/petugas' || route.path === '/kohort')
-    return <StaffApp view={route.path === '/kohort' ? 'kohort' : 'today'} query={route.query} />
-  if (route.path === '/pasien') return <PatientDemo />
+  const staff = { '/petugas': 'today', '/kohort': 'kohort', '/daftar': 'daftar' }[route.path]
+  if (staff) return <StaffApp view={staff} query={route.query} />
+  const peran = { '/pasien': 'pasien', '/pmo': 'pmo', '/kader': 'kader' }[route.path]
+  if (peran) return <MobileDemo key={peran} role={peran} />
+  if (route.path === '/masuk') return <Masuk />
   return <Landing />
 }
