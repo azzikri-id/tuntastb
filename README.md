@@ -10,6 +10,7 @@
   <a href="https://tuntastb.pages.dev"><b>Lihat demo langsung</b></a> ·
   <a href="https://tuntastb.pages.dev/#/petugas">Dasbor petugas</a> ·
   <a href="https://tuntastb.pages.dev/#/pasien">Aplikasi pasien</a> ·
+  <a href="docs/prd.md">PRD</a> ·
   <a href="docs/database.md">Database</a> ·
   <a href="docs/api.md">API</a>
 </p>
@@ -33,6 +34,14 @@ dalam satu layar siapa yang mulai tertinggal, sebelum ia benar-benar berhenti be
 > Cloudflare Pages Functions + D1. All patient data is fictional.
 
 Proyek mata kuliah **Pengembangan Aplikasi Informatika Medis**. Semua data pasien di repositori ini fiktif.
+
+## Dokumentasi
+
+| Dokumen | Isi |
+| --- | --- |
+| [PRD](docs/prd.md) | Latar belakang dan sumber data, tujuan dan metrik, pengguna, use case, alur kerja, kebutuhan fungsional beserta status prototipe, model skor risiko, kebutuhan non-fungsional, risiko, rencana pengembangan |
+| [Database](docs/database.md) | Diagram relasi (ERD), penjelasan tabel, keputusan desain skema, data demo |
+| [API](docs/api.md) | Endpoint, contoh request dan response, kode galat, keamanan |
 
 ## Masalahnya
 
