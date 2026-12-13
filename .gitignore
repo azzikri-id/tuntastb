@@ -1,0 +1,21 @@
+# dependensi dan hasil build
+node_modules
+dist
+.vite
+
+# Cloudflare: state D1 lokal dan rahasia dev
+.wrangler
+.dev.vars*
+
+# lingkungan dan editor
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# log
+*.log

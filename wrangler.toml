@@ -1,0 +1,12 @@
+# Konfigurasi Cloudflare Pages untuk TuntasTB.
+# Nama proyek menentukan alamat publiknya: https://<name>.pages.dev
+name = "tuntastb"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+# Database D1, tersedia di Pages Functions sebagai env.DB
+[[d1_databases]]
+binding = "DB"
+database_name = "tuntastb-db"
+database_id = "f1dce576-3c79-4fc2-8220-1b0cb3a5dec1"
+migrations_dir = "migrations"

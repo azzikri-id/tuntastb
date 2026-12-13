@@ -1,0 +1,225 @@
+<p align="center">
+  <img src="public/favicon.svg" alt="" width="56">
+</p>
+
+<h1 align="center">TuntasTB</h1>
+
+<p align="center"><b>180 hari minum obat. Kami temani sampai tuntas.</b></p>
+
+<p align="center">
+  <a href="https://tuntastb.pages.dev"><b>Lihat demo langsung</b></a> ·
+  <a href="https://tuntastb.pages.dev/#/petugas">Dasbor petugas</a> ·
+  <a href="https://tuntastb.pages.dev/#/pasien">Aplikasi pasien</a> ·
+  <a href="docs/database.md">Database</a> ·
+  <a href="docs/api.md">API</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/azzikri-id/tuntastb/actions/workflows/ci.yml"><img src="https://github.com/azzikri-id/tuntastb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/React-19-2F5D50" alt="React 19">
+  <img src="https://img.shields.io/badge/Cloudflare-Pages%20%2B%20D1-E8A33D" alt="Cloudflare Pages + D1">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-8D968F" alt="Lisensi MIT"></a>
+</p>
+
+![Halaman depan TuntasTB](docs/screenshots/landing.png)
+
+TuntasTB adalah prototipe pendamping pengobatan tuberkulosis (TBC) untuk **pasien** dan **petugas puskesmas**.
+Pasien merekam video 15 detik saat minum obat, sistem melakukan pra-cek otomatis, lalu petugas melihat
+dalam satu layar siapa yang mulai tertinggal, sebelum ia benar-benar berhenti berobat.
+
+> **English summary.** TuntasTB is a tuberculosis treatment companion prototype: patients record a short video
+> while taking their daily dose, an automated pre-check flags doubtful videos, and puskesmas (primary care) staff
+> get a risk-ranked triage queue so they can reach out before a patient drops out. Built with React and
+> Cloudflare Pages Functions + D1. All patient data is fictional.
+
+Proyek mata kuliah **Pengembangan Aplikasi Informatika Medis**. Semua data pasien di repositori ini fiktif.
+
+## Masalahnya
+
+Pengobatan TBC sensitif obat umumnya berlangsung 6 bulan, dengan obat yang harus diminum setiap hari. Gejala
+biasanya membaik di bulan-bulan awal, sehingga banyak pasien merasa sudah sembuh dan berhenti. Putus obat
+membuat pasien bisa kambuh dan berisiko menjadi TBC resisten obat yang pengobatannya jauh lebih berat.
+
+Pengawasan minum obat langsung (DOT) membantu, tetapi menuntut pasien atau pengawas bertemu setiap hari.
+Di sisi puskesmas, satu petugas TB memegang puluhan pasien dan biasanya baru tahu ada masalah ketika pasien
+tidak datang mengambil obat.
+
+## Solusinya
+
+| Untuk | Yang dilakukan TuntasTB |
+| --- | --- |
+| **Pasien** | Satu tugas utama per hari: rekam minum obat. Strip 28 hari berbentuk blister obat menunjukkan kemajuan, dan pencapaian fase (hari ke-56, ke-180) dirayakan. |
+| **PMO** (pengawas menelan obat) | Bisa mengonfirmasi dosis saat pasien tidak bisa merekam video, sehingga dosis tetap tercatat. |
+| **Petugas puskesmas** | Antrean "Hari ini" yang diurutkan berdasarkan skor risiko putus obat, verifikasi video dengan hasil pra-cek, dan pencatatan tindak lanjut dalam beberapa tombol. |
+
+### Skor risiko putus obat
+
+Skor adalah jumlah poin dari faktor yang bisa dibaca manusia, bukan model kotak hitam. Setiap pasien selalu
+menampilkan *mengapa* skornya sekian.
+
+| Skor | Kelompok | Contoh faktor |
+| --- | --- | --- |
+| 70 ke atas | **Perlu tindakan** | dosis terlewat berturut-turut, terlambat ambil obat, efek samping berat |
+| 40–69 | **Pantau** | kepatuhan 14 hari menurun, akan pindah kerja, nomor HP tidak aktif |
+| di bawah 40 | **Sesuai jalur** | faktor dasar (usia, jarak ke puskesmas), dua minggu pertama pengobatan |
+
+Pada prototipe ini faktor dan poinnya sudah dihitung di data demo (tabel `faktor_risiko`). Mesin aturan yang
+menghitungnya otomatis dari data harian adalah langkah berikutnya.
+
+## Tampilan
+
+| Dasbor petugas "Hari ini" | Verifikasi video |
+| --- | --- |
+| ![Dasbor petugas](docs/screenshots/dasbor.png) | ![Verifikasi video](docs/screenshots/verifikasi-video.png) |
+| **Catat tindak lanjut** | **Kohort: dinding strip 28 hari** |
+| ![Catat tindak lanjut](docs/screenshots/tindak-lanjut.png) | ![Kohort](docs/screenshots/kohort.png) |
+| **Aplikasi pasien** | **Dasbor di HP** |
+| ![Aplikasi pasien](docs/screenshots/aplikasi-pasien.png) | <img src="docs/screenshots/dasbor-mobile.png" alt="Dasbor di layar HP" width="300"> |
+
+## Coba demonya
+
+Buka **https://tuntastb.pages.dev**. Tidak perlu akun.
+
+| Alamat | Isi |
+| --- | --- |
+| [`/#/`](https://tuntastb.pages.dev/#/) | Halaman depan dengan animasi: strip blister, garis waktu 180 hari, cerita cara kerja |
+| [`/#/petugas`](https://tuntastb.pages.dev/#/petugas) | Dasbor petugas: ringkasan satu kalimat, antrean berdasarkan risiko, panel detail pasien |
+| [`/#/kohort`](https://tuntastb.pages.dev/#/kohort) | Strip 28 hari semua pasien, bisa disaring dan diurutkan |
+| [`/#/pasien`](https://tuntastb.pages.dev/#/pasien) | Aplikasi pasien di bingkai HP: beranda, rekam minum obat, pencapaian fase |
+
+Dasbor dirancang untuk dipakai dengan papan ketik, karena petugas memprosesnya setiap pagi:
+
+| Tombol | Fungsi |
+| --- | --- |
+| `Ctrl K` atau `/` | Cari pasien atau perintah |
+| `J` / `K` | Pasien berikutnya / sebelumnya |
+| `A` | Catat tindak lanjut (pilih `1`–`4`, `Enter` simpan) |
+| `V` | Verifikasi video (`Enter` terima, `R` minta rekam ulang, `→` lewati) |
+| `Esc` | Tutup |
+
+Keputusan verifikasi dan tindak lanjut **tersimpan di database** dan tetap ada setelah halaman dimuat ulang.
+Setiap pengunjung mendapat sesi demo sendiri, jadi perubahan Anda tidak terlihat oleh pengunjung lain.
+Untuk mengembalikan demo ke kondisi awal, buka `Ctrl K` lalu pilih **Atur ulang demo saya**.
+
+"Hari ini" di demo dikunci ke Senin, 14 Desember 2026 supaya tampilan selalu konsisten.
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    A["React 19 SPA<br/>landing · dasbor · aplikasi pasien"]
+  end
+  subgraph Cloudflare
+    B["Pages<br/>aset statis + _headers"]
+    C["Pages Functions<br/>/api/*"]
+    D[("D1 (SQLite)<br/>tuntastb-db")]
+  end
+  A -- "HTML, JS, CSS" --> B
+  A -- "fetch JSON + id sesi demo" --> C
+  C -- "prepared statements, batch" --> D
+```
+
+- **Frontend:** React 19 + Vite 7, CSS murni dengan design token, tanpa library UI. Routing berbasis hash.
+- **API:** Cloudflare Pages Functions (berbasis file di [`functions/api`](functions/api)). Validasi input, batas ukuran
+  body, query dengan parameter, dan middleware yang menolak metode atau alamat yang tidak dikenal.
+- **Database:** Cloudflare D1. Skema di [`migrations/`](migrations), data demo dibuat dari generator yang sama
+  dengan frontend ([`scripts/buat-seed.mjs`](scripts/buat-seed.mjs)) sehingga keduanya tidak pernah berbeda.
+  Diagram dan penjelasan tabel ada di [docs/database.md](docs/database.md).
+- **Mode cadangan:** jika API tidak tersedia, dasbor tetap berjalan dengan data lokal dan menampilkan
+  label "Data lokal" agar jelas sumbernya.
+
+Semua layanan di atas masuk paket gratis Cloudflare dan tidak "tidur" saat tidak ada pengunjung.
+
+## Keputusan desain
+
+- **Tanpa sidebar.** Navigasi berupa "pulau" melayang di atas, supaya ruang layar dipakai untuk antrean pasien,
+  bukan menu.
+- **Strip blister** dipakai di semua tempat (aplikasi pasien, dasbor, kohort) sebagai satu bahasa visual untuk
+  status dosis harian: diminum terverifikasi, dikonfirmasi PMO, menunggu verifikasi, terlewat.
+- **Ringkasan dalam satu kalimat** ("3 pasien perlu ditelepon hari ini, 11 video menunggu verifikasi…")
+  menggantikan deretan kartu angka.
+- **Mesin mengecek, manusia memutuskan.** Pra-cek otomatis hanya memberi tanda; keputusan menerima dosis selalu
+  di tangan petugas.
+- **Mudah dibaca.** Huruf Atkinson Hyperlegible untuk teks, ukuran besar di aplikasi pasien, dan animasi
+  otomatis dimatikan untuk pengguna yang memilih "kurangi gerakan".
+
+## Menjalankan di komputer sendiri
+
+Prasyarat: Node.js 20.19+ atau 22.12+.
+
+```bash
+npm install
+npm run dev            # frontend saja, data lokal: http://localhost:5173
+```
+
+Untuk menjalankan bersama API dan database D1 lokal (tanpa akun Cloudflare):
+
+```bash
+npm run db:migrate:local   # buat tabel
+npm run db:seed:local      # isi data demo
+npm run dev:full           # build lalu jalankan di http://localhost:8788
+```
+
+| Skrip | Fungsi |
+| --- | --- |
+| `npm run build` | Build produksi ke `dist/` |
+| `npm run test:api` | Uji asap API terhadap server yang berjalan (bawaan `localhost:8788`) |
+| `npm run db:seed:build` | Buat ulang `db/seed.sql` dari `src/data/patients.js` |
+| `npm run db:migrate:remote` / `db:seed:remote` | Terapkan skema / data demo ke D1 di Cloudflare |
+| `npm run deploy` | Build lalu unggah ke Cloudflare Pages |
+
+<details>
+<summary><b>Deploy ke akun Cloudflare sendiri</b></summary>
+
+```bash
+npm run cf:login                        # masuk ke akun Cloudflare (gratis)
+npm run cf:init                         # buat proyek Pages "tuntastb"
+npx wrangler d1 create tuntastb-db      # salin database_id ke wrangler.toml
+npm run db:migrate:remote
+npm run db:seed:remote
+npm run deploy
+```
+
+</details>
+
+## Struktur folder
+
+```
+src/
+  data/           patients.js (data demo + aturan kelompok risiko), api.js (klien API)
+  staff/          dasbor petugas: StaffApp, Today, Kohort, CommandPalette, VideoReview, FollowUp
+  screens/        layar aplikasi pasien (dipakai di landing dan demo pasien)
+  pages/          Landing, PatientDemo
+  components/     Blister, Icon, Logo, PhoneFrame, CountUp
+  hooks/          useInView, useFitScale
+  styles/         token warna + CSS per bagian
+functions/api/    endpoint Pages Functions (pasien, verifikasi, tindak-lanjut, demo/reset)
+server/lib.js     fungsi bersama untuk endpoint
+migrations/       skema database D1
+scripts/          generator data demo → db/seed.sql
+docs/             dokumentasi database, API, tangkapan layar
+```
+
+## Batasan prototipe
+
+- Pra-cek video adalah **simulasi**: nilai keyakinan sudah ada di data demo, belum ada model visi komputer.
+- Belum ada login dan pembagian hak akses; semua aksi dicatat atas nama satu petugas demo.
+- Ini bukan perangkat medis dan tidak memberi diagnosis. Skor risiko adalah alat bantu prioritas.
+- Data pasien, nomor telepon, dan nama puskesmas fiktif.
+
+## Pembuat
+
+**Azzikri AS** · mahasiswa Informatika
+
+Dikerjakan dari riset masalah, desain antarmuka di Figma, hingga frontend, API, dan database.
+
+Proyek lain di [github.com/azzikri-id](https://github.com/azzikri-id):
+
+- [Nurtura](https://github.com/azzikri-id/nurtura): platform kader posyandu, orang tua, dan puskesmas untuk cegah stunting (UINIC 8.0)
+- [Taxverse](https://github.com/azzikri-id/taxverse): sistem pajak kendaraan berbasis blockchain
+- [Portfolio](https://github.com/azzikri-id/portfolio): portofolio 3D interaktif dengan Three.js
+
+## Lisensi
+
+[MIT](LICENSE)

@@ -1,0 +1,34 @@
+import Logo from '../components/Logo'
+import Icon from '../components/Icon'
+
+export default function IslandNav({ view, videoCount, onSearch, onVideo }) {
+  return (
+    <header className="st-island-wrap">
+      <nav className="st-island" aria-label="Navigasi petugas">
+        <a href="#/" className="st-island__logo" title="Ke halaman depan">
+          <Logo size={24} light />
+        </a>
+        <span className="st-island__place">Puskesmas Sukamaju</span>
+        <div className="st-island__tabs">
+          <a href="#/petugas" className={view === 'today' ? 'is-on' : ''} aria-current={view === 'today' ? 'page' : undefined}>
+            Hari ini
+          </a>
+          <a href="#/kohort" className={view === 'kohort' ? 'is-on' : ''} aria-current={view === 'kohort' ? 'page' : undefined}>
+            Kohort
+          </a>
+          <button onClick={onVideo}>
+            Video <span className="st-island__count">{videoCount}</span>
+          </button>
+        </div>
+        <button className="st-island__search" onClick={onSearch}>
+          <Icon name="search" size={15} />
+          <span>Cari pasien atau perintah</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <span className="st-island__me" title="Ns. Rina Kartika · Petugas TB">
+          RK
+        </span>
+      </nav>
+    </header>
+  )
+}

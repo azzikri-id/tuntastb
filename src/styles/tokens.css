@@ -1,0 +1,47 @@
+:root {
+  /* Palet dari Figma "00 Fondasi visual" */
+  --krem: #f5efe4;
+  --krem-2: #ede5d6;
+  --krem-3: #e4dac8;
+  --paper: #fffdf8;
+  --line: #e3dacb;
+  --line-2: #d3c7b2;
+
+  --daun: #2f5d50;
+  --daun-2: #24493f;
+  --daun-3: #1a3630;
+  --malam: #14201b;
+
+  --kunyit: #e8a33d;
+  --kunyit-2: #cf8a24;
+  --kunyit-muda: #f6ddb0;
+
+  --sage: #cfe0d6;
+  --sage-2: #b9cfc4;
+
+  --tinta: #1e2b26;
+  --muted: #5e6b65;
+  --faint: #8d968f;
+
+  --merah: #c2412d;
+  --merah-bg: #f8e2da;
+  --kuning: #d5972a;
+  --kuning-ink: #8f5f0c;
+  --kuning-bg: #f8ebcf;
+  --hijau: #2e7d4f;
+  --hijau-bg: #dcebdf;
+  --coral: #f0a493;
+
+  --f-head: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --f-body: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 24px;
+
+  --shadow-1: 0 1px 0 rgb(30 43 38 / 0.04), 0 6px 18px -10px rgb(30 43 38 / 0.22);
+  --shadow-2: 0 2px 0 rgb(30 43 38 / 0.04), 0 24px 48px -24px rgb(30 43 38 / 0.35);
+  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
