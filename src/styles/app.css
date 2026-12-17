@@ -1,0 +1,680 @@
+/* Sistem asli di /app: halaman masuk, aplikasi HP satu layar penuh, dan bagian dasbor yang tidak ada di demo. */
+
+.na-muat {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.na-muat svg {
+  animation: na-denyut 1.4s var(--ease) infinite alternate;
+}
+@keyframes na-denyut {
+  to {
+    transform: rotate(180deg);
+  }
+}
+.na-tautan {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--daun);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.na-hapus {
+  color: var(--merah);
+}
+
+/* ---------- masuk dan aktivasi ---------- */
+.na-masuk .lg-main {
+  gap: 28px;
+}
+.na-masuk .lg-form h1 {
+  line-height: 1.1;
+}
+.na-masuk .lg-sub {
+  margin-top: -6px;
+}
+.na-pesan {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--kuning-bg);
+  color: var(--kuning-ink);
+  font-size: 14px;
+}
+.na-masuk .fm-field input {
+  font-size: 17px; /* di bawah 16px, iPhone memperbesar halaman saat kolom disentuh */
+  padding: 13px 14px;
+}
+.na-masuk .fm-pass input {
+  width: 100%;
+  border: 0;
+  outline: none;
+}
+.na-pin input {
+  font-family: var(--f-head);
+  font-weight: 700;
+  letter-spacing: 0.35em;
+}
+.na-kode {
+  font-family: var(--f-head);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.na-masuk .na-poin {
+  margin: 0;
+}
+.na-lain {
+  width: min(420px, 100%);
+  display: grid;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-2);
+}
+.na-lain a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.na-lain a + a {
+  border-top: 1px solid var(--line);
+}
+.na-lain span {
+  flex: 1;
+}
+.na-lain b {
+  display: block;
+  font-family: var(--f-head);
+  font-size: 15px;
+  color: var(--tinta);
+}
+.na-lain small {
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .na-masuk {
+    grid-template-rows: auto 1fr;
+  }
+  .na-masuk .lg-art {
+    padding: calc(env(safe-area-inset-top) + 20px) 24px 22px;
+    gap: 14px;
+    border-radius: 0 0 28px 28px;
+  }
+  .na-masuk .lg-art__q {
+    font-size: 19px;
+  }
+  .na-masuk .lg-main {
+    align-content: start;
+    padding: 28px 24px calc(env(safe-area-inset-bottom) + 28px);
+  }
+}
+
+/* ---------- aplikasi HP satu layar penuh ---------- */
+.hp-nyata {
+  --atas: env(safe-area-inset-top);
+  --bawah: env(safe-area-inset-bottom);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--krem);
+  overflow: hidden;
+}
+@media (min-width: 600px) {
+  body:has(.hp-nyata) {
+    background: var(--krem-2);
+  }
+  .hp-nyata {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+}
+.hp-layar {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  animation: fade-in 0.25s var(--ease);
+}
+/* di demo tiap layar menyisakan tempat untuk jam di bingkai HP; di HP sungguhan cukup batas amannya */
+.hp-nyata .ph-home,
+.hp-nyata .ph-se,
+.hp-nyata .ph-hist,
+.hp-nyata .ph-pmo-home,
+.hp-nyata .ph-kd {
+  padding-top: calc(var(--atas) + 20px);
+  padding-bottom: calc(var(--bawah) + 104px);
+}
+.hp-nyata .ph-visit,
+.hp-nyata .ph-tuntas {
+  padding-bottom: calc(var(--bawah) + 28px);
+}
+.hp-nyata .ph-nav {
+  bottom: calc(var(--bawah) + 12px);
+}
+.hp-nyata .ph-screen-wrap::after {
+  height: calc(var(--bawah) + 56px);
+}
+.hp-nyata .ph-chat__top {
+  padding-top: calc(var(--atas) + 14px);
+}
+.hp-nyata .ph-chat__tulis {
+  padding-bottom: calc(var(--bawah) + 12px);
+}
+.hp-nyata textarea,
+.hp-nyata input,
+.hp-nyata select {
+  font-size: 16px;
+}
+.hp-pita {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: calc(var(--atas) + 7px) 14px 7px;
+  background: var(--kunyit-muda);
+  color: #6f4a08;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hp-pita + .hp-layar {
+  --atas: 0px;
+}
+.hp-pesan {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--bawah) + 92px);
+  z-index: 30;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--daun-3);
+  color: var(--krem);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: var(--shadow-2);
+  animation: fade-in 0.25s var(--ease);
+}
+.hp-pesan.is-galat {
+  background: var(--merah);
+  color: var(--paper);
+}
+.hp-kosong {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- rekam dengan kamera ---------- */
+.na-rekam {
+  padding: calc(var(--atas) + 16px) 16px calc(var(--bawah) + 16px);
+}
+.na-rekam .ph-rec__cam {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 240px;
+  background: #0d1411;
+}
+.na-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.na-video.is-cermin {
+  transform: scaleX(-1);
+}
+.na-panduan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.na-tunggu,
+.na-masalah {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px;
+  text-align: center;
+  color: var(--sage-2);
+}
+.na-masalah b {
+  font-family: var(--f-head);
+  font-size: 18px;
+  color: var(--krem);
+}
+.na-masalah .ph-btn {
+  width: auto;
+  padding: 12px 22px;
+}
+.na-rekam .ph-rec__hint.is-galat {
+  color: var(--kunyit);
+}
+.na-rekam .ph-rec__offline {
+  margin-top: 12px;
+}
+.na-rekam .ph-rec__sent {
+  z-index: 2;
+}
+
+/* ---------- pengaturan di menu akun ---------- */
+.na-notif .ph-saklar {
+  width: 100%;
+}
+.na-notif .ph-dose__note {
+  margin: 8px 2px 4px;
+}
+.na-ganti {
+  margin-top: 8px;
+}
+.na-lembar {
+  margin-top: 10px;
+  padding: 16px;
+}
+.na-sandi {
+  display: grid;
+  gap: 14px;
+}
+.na-sandi .fm-pass input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  outline: none;
+}
+.na-sandi__aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- dasbor ---------- */
+.st-memuat {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+}
+.na-siap header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px clamp(20px, 5vw, 56px);
+}
+.na-siap main {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 5vh 24px 60px;
+}
+.na-siap h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.na-siap main > p {
+  max-width: 56ch;
+  margin: 14px 0 28px;
+  color: var(--muted);
+}
+.na-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 14px;
+  align-items: start;
+}
+.na-form > .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.na-form > .fm-error {
+  grid-column: 1 / -1;
+}
+.na-form--satu {
+  grid-template-columns: 1fr;
+}
+.na-form--satu > .btn {
+  justify-self: stretch;
+  justify-content: center;
+}
+.btn:disabled {
+  opacity: 0.6;
+  transform: none;
+  cursor: not-allowed;
+}
+.na-kosong {
+  min-height: 80vh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 480px);
+  align-content: center;
+  justify-content: center;
+  gap: clamp(28px, 6vw, 80px);
+  align-items: center;
+}
+.na-kosong .blister {
+  --s: 36px;
+  --g: 12px;
+}
+.na-kosong h1,
+.na-tim h1,
+.na-akun h1 {
+  margin-top: 6px;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.na-kosong p {
+  margin: 12px 0 22px;
+  color: var(--muted);
+}
+.na-kosong div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* kotak kode masuk */
+.na-kotakkode .fm-seg {
+  margin-top: 14px;
+}
+.na-kotakkode__isi {
+  display: grid;
+  grid-template-columns: 188px 1fr;
+  gap: 22px;
+  align-items: center;
+  margin: 18px 0 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.na-qr {
+  width: 188px;
+  height: 188px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.na-kotakkode__kode {
+  margin: 10px 0;
+  font-family: var(--f-head);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: var(--tinta);
+  white-space: nowrap;
+}
+.na-kotakkode__awas {
+  font-size: 13px;
+  color: var(--kuning-ink);
+}
+
+/* formulir di dalam dialog */
+.na-isian {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.na-isian .na-penuh {
+  grid-column: 1 / -1;
+}
+.st-dialog > .fm-error {
+  margin-top: 12px;
+}
+.na-bahaya {
+  --bg: var(--merah);
+  --fg: var(--paper);
+}
+
+/* panel "Aplikasi dan data" */
+.na-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.na-panel li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+.na-panel li::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line-2);
+}
+.na-panel li.is-aktif::before {
+  background: var(--hijau);
+  box-shadow: none;
+}
+.na-panel li span {
+  flex: 1;
+}
+.na-panel small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.na-panel li button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--daun);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.na-panel__ket {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* pemutar video */
+.na-pemutar video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.na-pemutar > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  max-width: 44ch;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  color: var(--sage-2);
+}
+
+/* tim dan akun */
+.na-tim__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+  margin-top: 22px;
+}
+.na-tim__daftar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.na-tim__daftar li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.na-tim__siapa {
+  flex: 1;
+  min-width: 0;
+}
+.na-tim__siapa b {
+  font-family: var(--f-head);
+  font-size: 16px;
+}
+.na-tim__siapa em {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--sage);
+  color: var(--daun);
+  font-style: normal;
+  font-size: 11.5px;
+}
+.na-tim__siapa small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.na-tim__siapa .is-tunggu {
+  color: var(--kuning-ink);
+}
+.na-tim__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.na-tim__pkm {
+  margin-top: 26px;
+}
+.na-tim__pkm summary {
+  font-family: var(--f-head);
+  font-weight: 700;
+  cursor: pointer;
+}
+.na-tim__pkm form {
+  max-width: 620px;
+  margin-top: 16px;
+}
+.na-form h2,
+.na-akun h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+.na-pil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.na-pil button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 13px;
+}
+.na-pil button.is-on {
+  background: var(--daun);
+  color: var(--krem);
+  box-shadow: none;
+}
+.na-akun {
+  max-width: 620px;
+}
+.na-akun__sub {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.na-akun section {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 18px 0;
+}
+.na-akun .na-notif,
+.na-akun .na-sandi {
+  width: 100%;
+}
+.na-notif.is-dasbor .ph-saklar {
+  padding-inline: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 15px;
+}
+.na-notif.is-dasbor .ph-dose__note {
+  font-size: 14px;
+}
+
+@media (max-width: 960px) {
+  .na-tim__grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .na-kosong {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    padding-top: 100px;
+  }
+  .na-kotakkode__isi {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .na-isian,
+  .na-form {
+    grid-template-columns: 1fr;
+  }
+  .na-form .fm-field--wide {
+    grid-column: auto;
+  }
+  .na-tim__daftar li {
+    flex-wrap: wrap;
+  }
+  .na-tim__aksi {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 60px;
+  }
+}
+
+/* bilah dasbor di HP: ada tab Tim, jadi tombol + pindah ke halaman Kohort (di sana ada "Daftarkan pasien") */
+@media (max-width: 560px) {
+  .st-island .st-island__add {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .st-island .st-island__tabs a,
+  .st-island .st-island__tabs button {
+    padding: 8px 7px;
+  }
+  .st-island .st-island__tabs {
+    gap: 0;
+  }
+}

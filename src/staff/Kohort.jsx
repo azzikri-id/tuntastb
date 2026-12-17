@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
 import { HASIL_AKHIR } from '../data/peristiwa'
+import { ORANG } from '../data/orang'
 import {
   STRIP_DAYS,
   TIER_LABEL,
@@ -59,7 +60,7 @@ export default function Kohort({ sum }) {
     <main className="st-page st-kohort">
       <header className="kh-head">
         <div>
-          <p className="st-date">Kohort aktif · Puskesmas Sukamaju</p>
+          <p className="st-date">Kohort aktif · {ORANG.puskesmas.nama}</p>
           <h1 className="kh-title">
             {sum.aktif.length} pasien, {STRIP_DAYS} hari terakhir.
             <span> Kepatuhan rata-rata {sum.adherence}%.</span>
@@ -70,7 +71,7 @@ export default function Kohort({ sum }) {
             <Icon name="plus" size={16} stroke={2.2} /> Daftarkan pasien
           </a>
           <ul className="kh-legend" aria-label="Keterangan">
-            {LEGEND.map(([k, label]) => (
+            {(ORANG.nyata ? [...LEGEND, ['hold', 'Ditahan dokter']] : LEGEND).map(([k, label]) => (
               <li key={k}>
                 <span className={`bub bub--${k}`} />
                 {label}
@@ -148,7 +149,7 @@ export default function Kohort({ sum }) {
                 </span>
                 <span className="kh-phase__bar">
                   <span className="kh-phase__int" style={{ width: `${(INTENSIVE_DAYS / TOTAL_DAYS) * 100}%` }} />
-                  <span className="kh-phase__fill" style={{ width: `${(p.day / TOTAL_DAYS) * 100}%` }} />
+                  <span className="kh-phase__fill" style={{ width: `${Math.min(100, (p.day / TOTAL_DAYS) * 100)}%` }} />
                 </span>
               </span>
               <span role="cell">
@@ -163,7 +164,7 @@ export default function Kohort({ sum }) {
             </a>
           )
         })}
-        {rows.length === 0 && <p className="kh-empty">Tidak ada pasien dengan saringan ini.</p>}
+        {rows.length === 0 && <p className="kh-empty">{sum.aktif.length ? 'Tidak ada pasien dengan saringan ini.' : 'Belum ada pasien aktif.'}</p>}
       </div>
     </main>
   )

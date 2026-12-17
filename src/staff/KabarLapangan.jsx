@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { jamLokal } from '../data/patients'
+import { waktuSingkat } from '../data/patients'
+import { ORANG, pencatat } from '../data/orang'
 import { KEPUTUSAN_DOKTER, kalimatPeristiwa, namaKeluhan } from '../data/peristiwa'
 
 const LABEL_KONTAK = { rujuk: 'perlu tes TBC', tpt: 'obat pencegahan', aman: 'tanpa gejala' }
@@ -21,7 +22,7 @@ function Percakapan({ pesan, onBalas }) {
       {pesan.map((m, i) => (
         <p key={i} className={m.dari === 'petugas' ? 'is-kita' : ''}>
           {m.teks}
-          <time>{jamLokal(m.at)}</time>
+          <time>{waktuSingkat(m)}</time>
         </p>
       ))}
       <form onSubmit={kirim}>
@@ -34,10 +35,11 @@ function Percakapan({ pesan, onBalas }) {
   )
 }
 
-/** Semua yang dikirim hari ini dari HP pasien, kader, dan dokter untuk satu pasien. */
+/** Semua yang dikirim hari ini (sistem asli: seminggu terakhir) dari HP pasien, kader, dan dokter untuk satu pasien. */
 export default function KabarLapangan({ p, onBalas }) {
-  const baru = (e) => e && !e.dasar
+  const baru = (e) => e && !e.dasar && (!ORANG.nyata || Date.now() - Date.parse(e.at) < 7 * 864e5)
   const { keluhan, kunjungan, skrining, dokter, rujukan, pesan } = p
+  const obrolan = ORANG.nyata ? pesan.slice(-20) : pesan
   const menunggu = rujukan && !rujukan.selesai
   const ada = baru(keluhan) || baru(kunjungan) || baru(skrining) || baru(dokter) || pesan.length || menunggu
   if (!ada) return null
@@ -48,23 +50,24 @@ export default function KabarLapangan({ p, onBalas }) {
         <p className="st-tunggu">
           <Icon name="stetoskop" size={17} />
           <span>
-            Menunggu keputusan dr. Hana.{' '}
-            <a href={`#/dokter?p=${p.id}`}>Buka surat rujukannya</a>
+            Menunggu keputusan {ORANG.dokter.panggil}. {!ORANG.nyata && <a href={`#/dokter?p=${p.id}`}>Buka surat rujukannya</a>}
           </span>
         </p>
       )}
       {baru(dokter) && (
         <div className="st-kejadian is-dokter">
-          <time>{jamLokal(dokter.at)}</time>
+          <time>{waktuSingkat(dokter)}</time>
           <div>
-            <b>dr. Hana: {KEPUTUSAN_DOKTER[dokter.keputusan].label}</b>
+            <b>
+              {pencatat(dokter, 'dokter')}: {KEPUTUSAN_DOKTER[dokter.keputusan].label}
+            </b>
             {dokter.catatan && <p>{dokter.catatan}</p>}
           </div>
         </div>
       )}
       {baru(keluhan) && (
         <div className={`st-kejadian is-${keluhan.tingkat}`}>
-          <time>{jamLokal(keluhan.at)}</time>
+          <time>{waktuSingkat(keluhan)}</time>
           <div>
             <b>{namaKeluhan(keluhan.gejala)}</b>
             <p>
@@ -80,9 +83,9 @@ export default function KabarLapangan({ p, onBalas }) {
       )}
       {baru(kunjungan) && (
         <div className={`st-kejadian ${kunjungan.bertemu ? '' : 'is-ringan'}`}>
-          <time>{jamLokal(kunjungan.at)}</time>
+          <time>{waktuSingkat(kunjungan)}</time>
           <div>
-            <b>{kunjungan.bertemu ? 'Kader Pak Udin sudah berkunjung' : 'Kader berkunjung, pasien tidak di rumah'}</b>
+            <b>{kunjungan.bertemu ? `Kader ${pencatat(kunjungan, 'kader')} sudah berkunjung` : 'Kader berkunjung, pasien tidak di rumah'}</b>
             {kunjungan.bertemu ? (
               <dl className="st-kunjungan">
                 <div>
@@ -108,7 +111,7 @@ export default function KabarLapangan({ p, onBalas }) {
       )}
       {baru(skrining) && (
         <div className="st-kejadian">
-          <time>{jamLokal(skrining.at)}</time>
+          <time>{waktuSingkat(skrining)}</time>
           <div>
             <b>{kalimatPeristiwa(skrining)}</b>
             <ul className="st-kontak">
@@ -125,7 +128,7 @@ export default function KabarLapangan({ p, onBalas }) {
           </div>
         </div>
       )}
-      {pesan.length > 0 && <Percakapan pesan={pesan} onBalas={onBalas} />}
+      {pesan.length > 0 && <Percakapan pesan={obrolan} onBalas={onBalas} />}
     </section>
   )
 }

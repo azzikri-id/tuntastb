@@ -2,18 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Logo from '../components/Logo'
 import Icon from '../components/Icon'
 import PhoneFrame from '../components/PhoneFrame'
-import PatientHome, { SARI } from '../screens/PatientHome'
-import PatientReminder from '../screens/PatientReminder'
-import RecordScreen from '../screens/RecordScreen'
-import Milestone, { Tuntas } from '../screens/Milestone'
+import LayarHp, { KABAR_BARU } from './LayarHp'
+import { SARI } from '../screens/PatientHome'
 import PatientLogin from '../screens/PatientLogin'
-import PatientHistory from '../screens/PatientHistory'
-import SideEffectReport from '../screens/SideEffectReport'
-import { Kabar, Pesan } from '../screens/PatientInbox'
-import { Jadwal, Panduan } from '../screens/PatientPlan'
-import { AkunKader, AkunPasien, AkunPmo } from '../screens/AccountScreens'
-import { PmoConfirm, PmoHome } from '../screens/PmoScreens'
-import { KaderContacts, KaderRiwayat, KaderTasks, KaderVisit, laporanKader, susunTugas } from '../screens/KaderScreens'
+import { susunTugas } from '../screens/KaderScreens'
 import { PATIENTS, terapkan } from '../data/patients'
 import { cekPeristiwa } from '../data/peristiwa'
 import { aturUlangDemo, catat, dengarkan, muatPasien } from '../data/api'
@@ -117,11 +109,6 @@ const ROLES = {
   },
 }
 
-// kabar yang membuat titik di lonceng menyala
-const KABAR_PASIEN = (e) =>
-  ['dokter', 'tindakan', 'dahak'].includes(e.jenis) || (e.jenis === 'dosis' && e.keputusan) || (e.jenis === 'pesan' && e.dari === 'petugas')
-const KABAR_PMO = (e) => ['keluhan', 'dokter'].includes(e.jenis)
-
 const KUNCI_HURUF = 'tuntastb-huruf'
 const hurufTersimpan = () => {
   try {
@@ -180,10 +167,8 @@ export default function MobileDemo({ role = 'pasien' }) {
   }, [list, antre])
   const sari = kini.find((p) => p.id === SARI.id) ?? SARI
   const tugas = useMemo(() => (role === 'kader' ? susunTugas(kini) : null), [role, kini])
-  const dikunjungi = tugas && (tugas.kunjungan.find((t) => t.p.id === pilih) ?? tugas.kunjungan[0]).p
-  const diperiksa = tugas && (tugas.keluarga.find((t) => t.p.id === pilih) ?? tugas.keluarga[0]).p
 
-  const jumlahKabar = sari.events.filter((e) => !e.dasar && (role === 'pmo' ? KABAR_PMO : KABAR_PASIEN)(e)).length
+  const jumlahKabar = sari.events.filter((e) => !e.dasar && (KABAR_BARU[role] ?? KABAR_BARU.pasien)(e)).length
   const adaKabar = jumlahKabar > jumlahDilihat
 
   const open = (id) => {
@@ -246,11 +231,9 @@ export default function MobileDemo({ role = 'pasien' }) {
     open(cfg.first)
   }
 
-  const untukSari = (jenis) => (data) => simpan(SARI.id, jenis, data)
   const berubah = antre.length > 0 || kini.some((p) => p.reminder || p.events.some((e) => !e.dasar))
   const keterangan = cfg.groups.flatMap(([, s]) => s).find(([id]) => id === screen)
   const dijadwalkan = tugas?.kunjungan.filter((t) => t.baru).length ?? 0
-  const umum = { interactive: true, onNav: open }
 
   return (
     <div className="pd">
@@ -342,91 +325,11 @@ export default function MobileDemo({ role = 'pasien' }) {
         <div className="pd-phone" ref={hp}>
           <PhoneFrame dark={['rec', 'ingat', 'tuntas'].includes(screen)} luring={luring} jam={cfg.jam} scale={scale}>
             <div className={`pd-screen ${besar && role === 'pasien' ? 'is-besar' : ''}`} key={`${role}-${screen}-${runId}`}>
-              {screen === 'masuk' && <PatientLogin interactive onDone={() => open('home')} />}
-              {screen === 'ingat' && <PatientReminder p={sari} onRecord={() => open('rec')} {...umum} />}
-              {screen === 'home' && <PatientHome p={sari} adaKabar={adaKabar} onRecord={() => open('rec')} {...umum} />}
-              {screen === 'rec' && (
-                <RecordScreen
-                  interactive
-                  luring={luring}
-                  onClose={() => open('home')}
-                  onKirim={() => simpan(SARI.id, 'dosis', { cara: 'video' })}
-                  onSent={() => open('home')}
-                />
+              {screen === 'masuk' ? (
+                <PatientLogin interactive onDone={() => open('home')} />
+              ) : (
+                <LayarHp {...{ screen, tugas, pilih, setPilih, adaKabar, draf, setDraf, luring, besar, siap, open, simpan }} p={sari} list={kini} onBesar={ubahHuruf} />
               )}
-              {screen === 'riwayat' && <PatientHistory p={sari} {...umum} />}
-              {screen === 'keluhan' && <SideEffectReport luring={luring} onKirim={untukSari('keluhan')} {...umum} />}
-              {screen === 'kabar' && <Kabar p={sari} {...umum} />}
-              {screen === 'pesan' && <Pesan p={sari} draf={draf} luring={luring} onKirim={untukSari('pesan')} {...umum} />}
-              {screen === 'jadwal' && (
-                <Jadwal
-                  p={sari}
-                  onTanya={(teks) => {
-                    open('pesan')
-                    setDraf(teks)
-                  }}
-                  {...umum}
-                />
-              )}
-              {screen === 'panduan' && <Panduan {...umum} />}
-              {screen === 'akun' && <AkunPasien p={sari} besar={besar} onBesar={ubahHuruf} onPengingat={untukSari('pengingat')} {...umum} />}
-              {screen === 'ms' && <Milestone interactive onSelesai={() => open('home')} />}
-              {screen === 'tuntas' && <Tuntas p={sari} interactive onSelesai={() => open('home')} />}
-
-              {screen === 'pmo-home' && <PmoHome p={sari} adaKabar={adaKabar} onConfirm={() => open('pmo-confirm')} {...umum} />}
-              {screen === 'pmo-confirm' && (
-                <PmoConfirm
-                  p={sari}
-                  interactive
-                  onCancel={() => open('pmo-home')}
-                  onDone={async (data) => {
-                    if (await simpan(SARI.id, 'dosis', data)) open('pmo-home')
-                  }}
-                />
-              )}
-              {screen === 'pmo-kabar' && <Kabar p={sari} pmo {...umum} />}
-              {screen === 'pmo-riwayat' && <PatientHistory p={sari} pmo {...umum} />}
-              {screen === 'pmo-panduan' && <Panduan pmo {...umum} />}
-              {screen === 'pmo-akun' && <AkunPmo p={sari} {...umum} />}
-
-              {screen === 'kd-tasks' && (
-                <KaderTasks
-                  tugas={tugas}
-                  onOpen={(id) => {
-                    setPilih(id)
-                    open('kd-visit')
-                  }}
-                  onContacts={(id) => {
-                    setPilih(id)
-                    open('kd-contacts')
-                  }}
-                  {...umum}
-                />
-              )}
-              {screen === 'kd-visit' && (
-                <KaderVisit
-                  key={`${siap}${dikunjungi.id}`}
-                  p={dikunjungi}
-                  interactive
-                  onBack={() => open('kd-tasks')}
-                  onKirim={async (data) => {
-                    if (await simpan(dikunjungi.id, 'kunjungan', data)) open('kd-tasks')
-                  }}
-                />
-              )}
-              {screen === 'kd-contacts' && (
-                <KaderContacts
-                  key={`${siap}${diperiksa.id}`}
-                  p={diperiksa}
-                  onBack={() => open('kd-tasks')}
-                  onKirim={async (data) => {
-                    if (await simpan(diperiksa.id, 'skrining', data)) open('kd-tasks')
-                  }}
-                  {...umum}
-                />
-              )}
-              {screen === 'kd-riwayat' && <KaderRiwayat laporan={laporanKader(kini)} {...umum} />}
-              {screen === 'kd-akun' && <AkunKader jumlah={laporanKader(kini).length} {...umum} />}
             </div>
           </PhoneFrame>
         </div>

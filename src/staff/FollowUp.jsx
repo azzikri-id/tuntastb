@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
 import { TINDAKAN_PETUGAS } from '../data/peristiwa'
+import { ORANG } from '../data/orang'
 
 /** Catat tindak lanjut petugas. onSave(kode, catatan) boleh async. */
 export default function FollowUp({ patient: p, onClose, onSave }) {
   const options = [
-    { code: 'telepon', icon: 'phone', sub: p.phone },
+    { code: 'telepon', icon: 'phone', sub: p.phone || 'Pasien tidak punya HP' },
     p.pmo
       ? { code: 'hubungi_pmo', icon: 'people', sub: `${p.pmo.name} (${p.pmo.rel})` }
       : { code: 'tunjuk_pmo', icon: 'people', sub: 'Belum ada pendamping' },
     { code: 'kunjungan_rumah', icon: 'house', sub: `Kader ${p.desa}, masuk ke tugasnya hari ini` },
-    { code: 'rujuk_dokter', icon: 'stetoskop', sub: 'dr. Hana · Poli TB' },
+    { code: 'rujuk_dokter', icon: 'stetoskop', sub: `${ORANG.dokter.panggil} · Poli TB` },
   ].map((o) => ({ ...o, label: TINDAKAN_PETUGAS[o.code] }))
   // dahak positif atau keluhan berat yang belum diputuskan dokter: sarankan rujuk
   const [pick, setPick] = useState(p.rujukan && !p.rujukan.selesai && !p.rujukan.dasar ? 3 : 0)

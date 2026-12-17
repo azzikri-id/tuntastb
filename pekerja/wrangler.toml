@@ -1,0 +1,14 @@
+# Worker terjadwal untuk pengingat minum obat. Terbitkan: npm run deploy:pengingat
+name = "tuntastb-pengingat"
+main = "pengingat.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB_APP"
+database_name = "tuntastb-asli"
+database_id = "16398fa7-832b-459f-83e5-85a79deef850"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PATIENTS, summarize } from '../data/patients'
 import { aturUlangDemo, catat, daftarkanPasien, dengarkan, muatPasien, simpanTindakLanjut, simpanVerifikasi } from '../data/api'
 import { HASIL_AKHIR, KEPUTUSAN_DOKTER, TINDAKAN_PETUGAS } from '../data/peristiwa'
+import { ORANG } from '../data/orang'
 import Daftar from './Daftar'
 import IslandNav from './IslandNav'
 import CommandPalette from './CommandPalette'
@@ -27,14 +28,16 @@ function isTyping(e) {
   return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
 }
 
-export default function StaffApp({ view, query }) {
-  const [patients, setPatients] = useState(PATIENTS)
-  const [selectedId, setSelectedId] = useState(query.p ?? PATIENTS[0].id)
+/** asli: bagian yang hanya ada di sistem asli (src/app/Dasbor.jsx). Kosong = demo dengan data contoh. */
+export default function StaffApp({ view, query, asli }) {
+  const [patients, setPatients] = useState(asli ? [] : PATIENTS)
+  const [selectedId, setSelectedId] = useState(query.p ?? (asli ? null : PATIENTS[0].id))
   const [greenOpen, setGreenOpen] = useState(false)
   const [pane, setPane] = useState('list') // tampilan sempit: list | detail
   const [palette, setPalette] = useState(false)
-  const [video, setVideo] = useState(null) // { ids, start }
-  const [dialog, setDialog] = useState(null) // null | tindak | dahak | tutup
+  const [video, setVideo] = useState(null) // { items, start }
+  const [dialog, setDialog] = useState(null) // null | tindak | dahak | tutup, dan di sistem asli: ambil | ubah | pmo | buka | hapus
+  const [kode, setKode] = useState(null) // kode aktivasi yang baru dibuat, ditampilkan sekali
   const [handled, setHandled] = useState({})
   const [toast, setToast] = useState(null)
   const [sumber, setSumber] = useState('memuat') // memuat | d1 | lokal
@@ -59,7 +62,8 @@ export default function StaffApp({ view, query }) {
   useEffect(() => {
     muat()
     return dengarkan(async ({ pasienId, jenis }) => {
-      const p = (await muat())?.find((x) => x.id === pasienId)
+      const baru = await muat()
+      const p = baru?.find((x) => x.id === pasienId)
       if (p && KABAR_TAB[jenis]) setToast(KABAR_TAB[jenis](p.name))
     })
   }, [muat])
@@ -115,13 +119,13 @@ export default function StaffApp({ view, query }) {
 
   const openVideo = useCallback(
     (startId) => {
-      const ids = sum.videos.map((p) => p.id)
-      if (!ids.length) {
+      const items = sum.videos
+      if (!items.length) {
         setToast('Tidak ada video yang menunggu verifikasi.')
         return
       }
-      const start = Math.max(0, ids.indexOf(startId ?? selectedId))
-      setVideo({ ids, start })
+      const start = Math.max(0, items.findIndex((x) => x.pasienId === (startId ?? selectedId)))
+      setVideo({ items, start })
     },
     [sum.videos, selectedId],
   )
@@ -132,11 +136,12 @@ export default function StaffApp({ view, query }) {
   }
 
   const daftarkan = async (data) => {
-    const { id } = await daftarkanPasien(data)
+    const { id, kode: kodeBaru } = await daftarkanPasien(data)
     await muat()
+    if (kodeBaru?.length) setKode(kodeBaru)
     setGreenOpen(true)
     window.location.hash = `/petugas?p=${id}`
-    setToast(`${data.nama.trim()} terdaftar dengan nomor ${id}. Mulai minum obat hari ini.`)
+    setToast(`${data.nama.trim()} terdaftar dengan nomor ${id}. ${asli ? '' : ' Mulai minum obat hari ini.'}`)
   }
 
   const resetDemo = async () => {
@@ -152,7 +157,7 @@ export default function StaffApp({ view, query }) {
         setPalette((x) => !x)
         return
       }
-      if (palette || video || dialog || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (palette || video || dialog || kode || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       const k = e.key.toLowerCase()
       if (k === '/') {
         e.preventDefault()
@@ -166,7 +171,7 @@ export default function StaffApp({ view, query }) {
           setSelectedId(next.id)
           document.getElementById(`row-${next.id}`)?.scrollIntoView({ block: 'nearest' })
         }
-      } else if (k === 'a' && view === 'today' && !selected.akhir) {
+      } else if (k === 'a' && view === 'today' && selected && !selected.akhir) {
         e.preventDefault()
         setDialog('tindak')
       } else if (k === 'v') {
@@ -178,7 +183,60 @@ export default function StaffApp({ view, query }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [palette, video, dialog, view, order, selectedId, selected, openVideo, pane])
+  }, [palette, video, dialog, kode, view, order, selectedId, selected, openVideo, pane])
+
+  if (asli && sumber === 'memuat')
+    return (
+      <div className="st">
+        <p className="st-memuat" role="status">
+          {toast ?? 'Memuat data…'}
+        </p>
+      </div>
+    )
+  const pencarian = palette && (
+    <CommandPalette
+      patients={patients}
+      onClose={() => setPalette(false)}
+      onPick={(item) => {
+        setPalette(false)
+        if (item.type === 'patient') {
+          window.location.hash = `/petugas?p=${item.id}`
+          select(item.id)
+        } else item.run({ openVideo, setGreenOpen, resetDemo })
+      }}
+    />
+  )
+  const tinjau = video && (
+    <VideoReview
+      patients={patients}
+      items={video.items}
+      Pemutar={asli?.Pemutar}
+      start={video.start}
+      onClose={() => setVideo(null)}
+      onDecision={(item, ok) => simpan(() => simpanVerifikasi(item.pasienId, ok ? 'diterima' : 'rekam_ulang', item.video.id))}
+    />
+  )
+  const peranDokter = asli ? ORANG.saya.peran === 'dokter' : view === 'dokter'
+  if (view === 'akun' || view === 'tim') {
+    const Halaman = view === 'tim' ? asli.Tim : asli.Akun
+    return (
+      <div className="st">
+        <IslandNav
+          view={view}
+          dokter={peranDokter}
+          jumlahRujukan={sum.rujukan.filter((p) => !p.akhir && !p.rujukan.selesai).length}
+          videoCount={sum.videos.length}
+          onSearch={() => setPalette(true)}
+          onVideo={() => openVideo()}
+        />
+        <Halaman onKode={setKode} onToast={setToast} />
+        {pencarian}
+        {tinjau}
+        {kode && <asli.Kode kode={kode} onClose={() => setKode(null)} />}
+        <Toast teks={toast} />
+      </div>
+    )
+  }
 
   if (view === 'dokter') {
     const antre = sum.rujukan.filter((p) => !p.akhir)
@@ -189,7 +247,7 @@ export default function StaffApp({ view, query }) {
           rujukan={antre}
           dipilih={query.p}
           onPutus={(id, data) =>
-            simpan(() => catat(id, 'dokter', data), `Keputusan terkirim ke pasien dan Ns. Rina: ${KEPUTUSAN_DOKTER[data.keputusan].label.toLowerCase()}.`)
+            simpan(() => catat(id, 'dokter', data), `Keputusan terkirim ke pasien dan ${ORANG.petugas.panggil}: ${KEPUTUSAN_DOKTER[data.keputusan].label.toLowerCase()}.`)
           }
         />
         <Toast teks={toast} />
@@ -203,8 +261,11 @@ export default function StaffApp({ view, query }) {
 
       {view === 'daftar' ? (
         <Daftar sumber={sumber} onSubmit={daftarkan} />
+      ) : view === 'today' && !selected ? (
+        <asli.Kosong />
       ) : view === 'today' ? (
         <Today
+          Panel={asli?.Panel}
           sumber={sumber}
           sum={sum}
           selected={selected}
@@ -222,29 +283,9 @@ export default function StaffApp({ view, query }) {
         <Kohort sum={sum} />
       )}
 
-      {palette && (
-        <CommandPalette
-          patients={patients}
-          onClose={() => setPalette(false)}
-          onPick={(item) => {
-            setPalette(false)
-            if (item.type === 'patient') {
-              window.location.hash = `/petugas?p=${item.id}`
-              select(item.id)
-            } else item.run({ openVideo, setGreenOpen, resetDemo })
-          }}
-        />
-      )}
+      {pencarian}
 
-      {video && (
-        <VideoReview
-          patients={patients}
-          ids={video.ids}
-          start={video.start}
-          onClose={() => setVideo(null)}
-          onDecision={(id, ok) => simpan(() => simpanVerifikasi(id, ok ? 'diterima' : 'rekam_ulang'))}
-        />
-      )}
+      {tinjau}
 
       {dialog === 'tindak' && (
         <FollowUp
@@ -265,7 +306,7 @@ export default function StaffApp({ view, query }) {
           onSave={(data) =>
             simpanDialog(
               () => catat(selected.id, 'dahak', data),
-              data.hasil === 'positif' ? `Dahak ${selected.name} positif. Diteruskan ke dr. Hana.` : `Hasil dahak ${selected.name} dicatat: negatif.`,
+              data.hasil === 'positif' ? `Dahak ${selected.name} positif. Diteruskan ke ${ORANG.dokter.panggil}.` : `Hasil dahak ${selected.name} dicatat: negatif.`,
             )
           }
         />
@@ -279,6 +320,11 @@ export default function StaffApp({ view, query }) {
           }
         />
       )}
+
+      {asli && ['ambil', 'ubah', 'pmo', 'buka', 'hapus', 'akses'].includes(dialog?.jenis ?? dialog) && (
+        <asli.Dialog jenis={dialog.jenis ?? dialog} isi={dialog} patient={selected} onClose={tutupDialog} onSimpan={simpanDialog} onKode={setKode} />
+      )}
+      {kode && <asli.Kode kode={kode} onClose={() => setKode(null)} />}
 
       <Toast teks={toast} />
     </div>

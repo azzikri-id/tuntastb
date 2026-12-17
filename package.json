@@ -1,7 +1,7 @@
 {
   "name": "tuntastb",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "TuntasTB: pendamping pengobatan TB dengan video minum obat asinkron, skor risiko putus obat, dan dasbor triase puskesmas.",
   "homepage": "https://tuntastb.pages.dev",
   "repository": {
@@ -16,23 +16,32 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:full": "vite build && wrangler pages dev dist --port 8788",
-    "build": "vite build",
+    "dev:full": "npm run build && wrangler pages dev dist --port 8788",
+    "build": "vite build && vite build --config vite.sw.config.js",
     "preview": "vite preview",
-    "test": "node --test scripts/uji-aturan.mjs",
+    "test": "node --test scripts/uji-aturan.mjs scripts/uji-harian.mjs",
     "test:api": "node scripts/uji-api.mjs",
     "db:seed:build": "node scripts/buat-seed.mjs",
     "db:migrate:local": "wrangler d1 migrations apply tuntastb-db --local",
     "db:seed:local": "wrangler d1 execute tuntastb-db --local --file db/seed.sql",
     "db:migrate:remote": "wrangler d1 migrations apply tuntastb-db --remote",
     "db:seed:remote": "wrangler d1 execute tuntastb-db --remote --file db/seed.sql",
+    "app:siap": "node scripts/siapkan-lokal.mjs && wrangler d1 migrations apply tuntastb-asli --local",
+    "app:rahasia": "node scripts/rahasia-produksi.mjs",
+    "app:akun": "node scripts/akun-pertama.mjs",
+    "app:migrate:remote": "wrangler d1 migrations apply tuntastb-asli --remote",
+    "test:app": "node scripts/uji-app.mjs",
+    "deploy:pengingat": "wrangler deploy --config pekerja/wrangler.toml",
     "cf:login": "wrangler login",
     "cf:init": "wrangler pages project create tuntastb --production-branch main",
-    "deploy": "vite build && wrangler pages deploy --branch main"
+    "deploy": "npm run build && wrangler pages deploy --branch main"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.2.0",

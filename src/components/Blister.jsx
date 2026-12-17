@@ -1,6 +1,6 @@
 import { STATUS, TODAY, addDays, fmtWithDay } from '../data/patients'
 
-const CLS = { o: 'ok', p: 'pmo', v: 'wait', m: 'miss', t: 'today', '-': 'none' }
+const CLS = { o: 'ok', p: 'pmo', v: 'wait', m: 'miss', t: 'today', h: 'hold', '-': 'none' }
 
 function Mark({ code }) {
   if (code === 'o' || code === 'p')
@@ -22,6 +22,12 @@ function Mark({ code }) {
         <circle cx="7" cy="12" r="1.8" />
         <circle cx="12" cy="12" r="1.8" />
         <circle cx="17" cy="12" r="1.8" />
+      </svg>
+    )
+  if (code === 'h')
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+        <path d="M9.5 8v8M14.5 8v8" />
       </svg>
     )
   if (code === 't')

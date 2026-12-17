@@ -2,19 +2,21 @@
 
 | Lapisan | Yang diuji | Cara | Status |
 | --- | --- | --- | --- |
-| 1. Uji unit | Aturan klinis dan skor risiko | `npm test` | 14 dari 14 lulus |
-| 2. Uji API | Penyimpanan, validasi, pemisahan sesi | `npm run test:api` | 21 dari 21 lulus |
-| 3. Uji kotak hitam | Alur lengkap antarperan di browser | Skenario di bagian 3 | 22 dari 22 sesuai |
+| 1. Uji unit | Aturan klinis, skor risiko, hitungan harian, pengingat | `npm test` | 26 dari 26 lulus |
+| 2. Uji API | Demo: penyimpanan, validasi, pemisahan sesi | `npm run test:api` | 21 dari 21 lulus |
+| | Sistem asli: akun, hak akses, video, hitungan harian | `npm run test:app` | 27 dari 27 lulus |
+| 3. Uji kotak hitam | Alur lengkap antarperan di browser | Skenario di bagian 3 | 34 dari 34 sesuai |
 | 4. Uji kegunaan | Mudah dipakai orang sungguhan atau tidak | SUS dan tugas terpandu | Belum dilakukan |
 | 5. Uji pra-cek video | Ketepatan pemeriksaan otomatis | Dibandingkan dengan keputusan petugas | Menunggu model sungguhan |
 | 6. Validasi skor risiko | Skor benar menandai pasien yang akan putus obat | Data kohort lama | Menunggu data puskesmas |
 
 Lapisan 1 dan 2 berjalan otomatis di GitHub setiap kali ada perubahan kode. Lapisan 3 terakhir dijalankan 17
-Desember 2026 di Chrome, layar 1440 × 900. Tata letaknya juga diperiksa di layar HP 390 × 844.
+Desember 2026 di Chrome. Tata letaknya diperiksa di layar laptop, tablet 820 piksel, dan HP 360, 390, dan 412 piksel.
 
 ## 1. Uji unit
 
-[`scripts/uji-aturan.mjs`](../scripts/uji-aturan.mjs) menguji nilai batas tiap aturan, misalnya:
+[`scripts/uji-aturan.mjs`](../scripts/uji-aturan.mjs) dan [`scripts/uji-harian.mjs`](../scripts/uji-harian.mjs) menguji nilai
+batas tiap aturan, misalnya:
 
 | Aturan | Nilai yang diuji | Harapan |
 | --- | --- | --- |
@@ -24,6 +26,11 @@ Desember 2026 di Chrome, layar 1440 × 900. Tata letaknya juga diperiksa di laya
 | Hasil "sembuh" | Hari 179 dan 180, kombinasi hasil dahak | Hanya terbuka bila semua syarat terpenuhi |
 | Skor | Keluhan berat + dahak positif | Berhenti di 100 |
 | Skor | Aturan dijalankan berkali-kali | Poin tidak dihitung dua kali |
+| Dosis terlewat beruntun | 1, 2, 3, 5, 7 hari | 10, 30, 40, 55, 70 poin |
+| Ganti hari | 23.59 dan 00.00 WIB | Tanggal berganti menurut WIB, bukan jam server |
+| Obat ditahan dokter | Hari di masa penahanan | Tidak dihitung terlewat |
+| Pengingat | 06.50, 07.00, 07.20, 07.30, 09.00 | Tepat sekali ke pasien, dua jam kemudian juga ke PMO |
+| Isi pemberitahuan | Semua teks pengingat | Tidak menyebut penyakit atau obat |
 
 ## 2. Uji API
 
@@ -35,6 +42,16 @@ pengunjung lain, dan atur ulang demo benar-benar mengembalikan keadaan awal.
 npm run test:api                                    # server lokal
 node scripts/uji-api.mjs https://tuntastb.pages.dev  # situs daring
 ```
+
+[`scripts/uji-app.mjs`](../scripts/uji-app.mjs) menguji sistem asli dengan beberapa "orang" yang masing-masing punya akun
+sendiri. Yang paling penting adalah yang harus **ditolak**:
+
+- pasien membuka data pasien lain, kader membuka pasien di luar desanya, PMO membaca pesan pasien ke petugas;
+- peran yang mencatat hal di luar bagiannya, atau pasien yang menyamar sebagai petugas;
+- permintaan dari situs lain, kode masuk yang dipakai dua kali, dan salah sandi lebih dari 5 kali, termasuk yang dikirim bersamaan;
+- video yang diputar lagi sesudah diputuskan, dan akses lama sesudah PMO diganti atau kode baru dibuat.
+
+Uji ini mengubah isi database, jadi menolak berjalan di situs daring.
 
 ## 3. Uji kotak hitam
 
@@ -78,6 +95,28 @@ Penguji hanya melihat layar, tanpa melihat kode. Semua skenario bisa diulang di
 | B-21 | Muat ulang halaman setelah mencatat sesuatu | Catatan tetap ada | Sesuai |
 | B-22 | *Ulangi demo dari awal* | Semua kembali ke keadaan awal di semua tab | Sesuai |
 
+### Sistem asli
+
+Dijalankan di [`/app`](https://tuntastb.pages.dev/app) pada server lokal dengan akun sungguhan untuk tiap peran. Pergantian hari diandaikan
+dengan memundurkan tanggal di database uji.
+
+| ID | Langkah | Hasil yang diharapkan | Hasil |
+| --- | --- | --- | --- |
+| A-01 | Petugas pertama membuka tautan aktivasi dan mengisi profil puskesmas | Masuk ke dasbor yang masih kosong, dengan ajakan mendaftarkan pasien | Sesuai |
+| A-02 | Petugas mendaftarkan pasien | Kode QR untuk pasien dan PMO muncul sekali | Sesuai |
+| A-03 | Pasien membuka tautan kode | Kode hilang dari alamat browser; tidak bisa lanjut sebelum menyetujui video | Sesuai |
+| A-04 | Pasien memilih PIN 123456 | Ditolak, diminta yang tidak mudah ditebak | Sesuai |
+| A-05 | Rekam 8 detik → tonton ulang → kirim; petugas memutar dan menerima | Video terputar di dasbor, beranda pasien menulis "Dosis hari ini beres" | Sesuai |
+| A-06 | Matikan internet, lalu muat ulang aplikasi | Aplikasi tetap terbuka dengan data terakhir | Sesuai |
+| A-07 | Kirim pesan tanpa internet, lalu sambungkan lagi | Pesan menunggu di HP, lalu terkirim sendiri | Sesuai |
+| A-08 | Pasien melapor mata menguning | Diminta datang hari ini, skor melewati 70, surat rujukan muncul di halaman dokter | Sesuai |
+| A-09 | Buka aplikasi di hari ke-57 | Layar "Fase intensif selesai" muncul sekali | Sesuai |
+| A-10 | Hari ke-180: catat dua dahak negatif, tutup sebagai "Sembuh" | Pilihan itu terkunci sebelum kedua hasil ada; pasien melihat layar "Tuntas" | Sesuai |
+| A-11 | Petugas membuka lagi pengobatan yang salah ditutup | Pasien kembali ke antrean, alasannya tercatat | Sesuai |
+| A-12 | Pasien keluar, lalu masuk lagi dengan PIN | Data di HP terhapus saat keluar, lalu dimuat lagi | Sesuai |
+
+Kameranya memakai kamera tiruan Chrome. Yang belum dicoba: kamera dan pemberitahuan di berbagai merek HP, terutama iPhone.
+
 ## 4. Uji kegunaan (rencana)
 
 **Peserta:** 5 orang per peran (pasien atau mantan pasien, petugas TB, kader), tanpa pelatihan lebih dulu.
@@ -113,7 +152,7 @@ sedikit di atas rata-rata umum SUS (68).
 
 ## 5. Uji pra-cek video (rencana)
 
-Pra-cek saat ini simulasi. Setelah ada model sungguhan, hasilnya dibandingkan dengan keputusan petugas yang tidak
+Pra-cek di demo adalah simulasi, dan di sistem asli HP hanya memeriksa cahaya, gerakan, dan durasi. Setelah ada model sungguhan, hasilnya dibandingkan dengan keputusan petugas yang tidak
 melihat hasil pra-cek lebih dulu, supaya penilaiannya tidak terpengaruh.
 
 | | Petugas: obat ditelan | Petugas: tidak ditelan atau tidak jelas |

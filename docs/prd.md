@@ -5,11 +5,11 @@ dan puskesmas.
 
 | | |
 | --- | --- |
-| **Status** | Prototipe v0.3, dapat dicoba di [tuntastb.pages.dev](https://tuntastb.pages.dev) |
+| **Status** | v0.4: [demo terbuka](https://tuntastb.pages.dev) dan [sistem asli](https://tuntastb.pages.dev/app) tahap uji coba |
 | **Pemilik** | Azzikri AS |
 | **Konteks** | Tugas akhir mata kuliah Pengembangan Aplikasi Informatika Medis |
 | **Terakhir diperbarui** | 17 Desember 2026 |
-| **Dokumen terkait** | [README](../README.md) · [Proses bisnis](proses-bisnis.md) · [Kebutuhan data](kebutuhan-data.md) · [Database](database.md) · [API](api.md) · [Pengujian](pengujian.md) |
+| **Dokumen terkait** | [README](../README.md) · [Sistem asli](sistem-asli.md) · [Proses bisnis](proses-bisnis.md) · [Kebutuhan data](kebutuhan-data.md) · [Database](database.md) · [API](api.md) · [Pengujian](pengujian.md) |
 
 Semua nama pasien, petugas, dan puskesmas di dokumen ini dan di demo adalah fiktif.
 
@@ -167,55 +167,58 @@ menjadi titik pasien berhenti.
 ## 7. Kebutuhan fungsional
 
 Prioritas: **Wajib** untuk versi pertama yang dipakai, **Sebaiknya** setelahnya, **Nanti** untuk tahap lanjut.
-Status menunjukkan keadaan prototipe saat ini.
+Status menunjukkan keadaan saat ini. *Demo* adalah situs terbuka dengan data contoh, *sistem asli* adalah `/app` yang
+memakai akun (bedanya dijelaskan di [sistem-asli.md](sistem-asli.md)). "Ada" berarti berjalan di keduanya.
 
 ### Aplikasi pasien
 
-| ID | Kebutuhan | Prioritas | Status prototipe |
+| ID | Kebutuhan | Prioritas | Status |
 | --- | --- | --- | --- |
 | P-01 | Beranda menampilkan hari ke-berapa, fase, strip 7 hari, dan satu tugas utama hari ini | Wajib | Ada |
-| P-02 | Merekam video minum obat dengan panduan bingkai wajah | Wajib | Simulasi (tanpa kamera sungguhan) |
-| P-03 | Video dan laporan tersimpan di HP saat tanpa sinyal dan terkirim otomatis | Wajib | Ada (sinyal diatur lewat tombol "Coba tanpa sinyal") |
-| P-04 | Pengingat minum obat sesuai jadwal, jamnya bisa diubah, bisa diteruskan ke PMO | Wajib | Ada, pengaturan tersimpan (notifikasi HP disimulasikan) |
+| P-02 | Merekam video minum obat dengan panduan bingkai wajah | Wajib | Sistem asli: kamera HP. Demo: simulasi |
+| P-03 | Video dan laporan tersimpan di HP saat tanpa sinyal dan terkirim otomatis | Wajib | Ada. Sistem asli: otomatis. Demo: lewat tombol "Coba tanpa sinyal" |
+| P-04 | Pengingat minum obat sesuai jadwal, jamnya bisa diubah, bisa diteruskan ke PMO | Wajib | Sistem asli: pemberitahuan HP. Demo: contoh tampilan |
 | P-05 | Jadwal ambil obat dan cek dahak berikutnya | Wajib | Ada, beserta jadwal sampai hari ke-180 dan permintaan ganti hari |
 | P-06 | Perayaan pencapaian fase (hari 56, hari 180) dan berbagi kabar ke keluarga | Sebaiknya | Ada |
 | P-07 | Lapor efek samping dengan pemilahan tingkat bahaya; gejala berat langsung diarahkan ke puskesmas | Wajib | Ada, tersimpan dan langsung menaikkan skor |
 | P-08 | Riwayat dosis 180 hari | Sebaiknya | Ada (lembar 28 hari dan linimasa 180 hari) |
 | P-09 | Tanya nakes (pesan dua arah dengan petugas) | Sebaiknya | Ada |
-| P-10 | Masuk dengan nomor HP dan kode SMS, lalu menyetujui perekaman video | Wajib | Simulasi (kode terisi otomatis) |
+| P-10 | Masuk dengan nomor HP, lalu menyetujui perekaman video | Wajib | Sistem asli: kode sekali pakai dari petugas, lalu PIN. Demo: simulasi kode SMS |
 | P-11 | Kabar: arahan dokter, balasan petugas, dan permintaan rekam ulang dalam satu tempat | Sebaiknya | Ada |
 | P-12 | Panduan singkat: cara minum obat, lupa minum, mencegah penularan | Sebaiknya | Ada |
 | P-13 | Ukuran huruf bisa diperbesar | Sebaiknya | Ada |
 
 ### PMO
 
-| ID | Kebutuhan | Prioritas | Status prototipe |
+| ID | Kebutuhan | Prioritas | Status |
 | --- | --- | --- | --- |
 | M-01 | Mengonfirmasi dosis saat pasien tidak bisa merekam video, beserta alasannya | Wajib | Ada, tersimpan dan terlihat di dasbor |
-| M-02 | Menerima pemberitahuan bila pasien belum minum obat, melapor gejala, atau mendapat arahan dokter | Sebaiknya | Ada di halaman Kabar (notifikasi HP disimulasikan) |
+| M-02 | Menerima pemberitahuan bila pasien belum minum obat, melapor gejala, atau mendapat arahan dokter | Sebaiknya | Ada di halaman Kabar. Sistem asli: juga lewat pemberitahuan HP |
 | M-03 | Melihat riwayat dosis dan panduan tanda bahaya | Sebaiknya | Ada |
 
 ### Dasbor petugas
 
-| ID | Kebutuhan | Prioritas | Status prototipe |
+| ID | Kebutuhan | Prioritas | Status |
 | --- | --- | --- | --- |
 | T-01 | Ringkasan pagi dalam satu kalimat: berapa pasien perlu dihubungi, berapa video menunggu | Wajib | Ada |
 | T-02 | Antrean pasien diurutkan skor risiko, dengan alasan skor yang bisa dibaca | Wajib | Ada |
 | T-03 | Detail pasien: strip 28 hari, kepatuhan, dosis terlewat, jadwal, PMO, aktivitas terakhir | Wajib | Ada |
-| T-04 | Verifikasi video berurutan dengan hasil pra-cek; terima, minta rekam ulang, atau lewati | Wajib | Ada (pra-cek simulasi) |
+| T-04 | Verifikasi video berurutan dengan hasil pra-cek; terima, minta rekam ulang, atau lewati | Wajib | Ada. Sistem asli: memutar video dari HP, pra-cek cahaya, gerakan, dan durasi. Demo: simulasi |
 | T-05 | Catat tindak lanjut: telepon, hubungi/tunjuk PMO, kunjungan rumah, rujuk dokter, dengan catatan | Wajib | Ada, tersimpan di database |
 | T-06 | Kohort: strip 28 hari semua pasien, saring per kelompok dan fase, urutkan | Sebaiknya | Ada |
 | T-07 | Pencarian pasien dan perintah cepat dari papan ketik | Sebaiknya | Ada |
 | T-08 | Pendaftaran pasien baru dan penunjukan PMO; jumlah tablet KDT, jadwal, dan skor awal dihitung otomatis | Wajib | Ada, tersimpan di database |
-| T-09 | Login dan hak akses per peran | Wajib | Sebagian (halaman masuk tanpa autentikasi sungguhan) |
+| T-09 | Login dan hak akses per peran | Wajib | Ada di sistem asli, diperiksa server untuk setiap permintaan |
 | T-11 | Kabar masuk: keluhan, pesan, dan laporan kader yang belum ditanggapi, keluhan berat paling atas | Wajib | Ada, diperbarui tanpa memuat ulang halaman |
 | T-12 | Catat hasil cek dahak bulan ke-2, ke-5, dan akhir | Wajib | Ada, hanya terbuka mendekati jadwalnya |
 | T-13 | Tutup pengobatan dengan enam kategori hasil akhir, syaratnya diperiksa sistem | Wajib | Ada |
+| T-14 | Kelola tim: undang dokter dan kader, buat kode baru, cabut akses | Wajib | Ada di sistem asli |
+| T-15 | Catat pengambilan obat, jadwal berikutnya maju sendiri | Wajib | Ada di sistem asli |
 | T-10 | Sinkronisasi ke SITB / SATUSEHAT (HL7 FHIR) | Nanti | Belum |
 
 ### Kader dan dokter
 
-| ID | Kebutuhan | Prioritas | Status prototipe |
+| ID | Kebutuhan | Prioritas | Status |
 | --- | --- | --- | --- |
 | K-01 | Daftar tugas kunjungan rumah dari tindak lanjut petugas, dengan hitung sisa tablet | Sebaiknya | Ada, laporannya masuk ke dasbor |
 | K-02 | Pemeriksaan kontak serumah: data anggota keluarga, skrining gejala | Sebaiknya | Ada, tersimpan; balita diprioritaskan untuk terapi pencegahan |
@@ -262,8 +265,9 @@ mengurangi poin saat itu juga:
 | Kader berkunjung, pasien tidak di rumah | 15 | – |
 
 Skor paling tinggi 100. Skor selalu dihitung dari data dasar ditambah semua kejadian, jadi satu kejadian tidak
-mungkin terhitung dua kali. Dosis yang terlewat hari ini belum otomatis menambah poin, karena tanggal di demo
-dikunci.
+mungkin terhitung dua kali. Di demo, tanggalnya dikunci sehingga dosis yang terlewat tidak menambah poin sendiri. Di sistem
+asli, dosis terlewat dan jadwal ambil obat dihitung ulang setiap hari; poinnya ada di
+[sistem-asli.md](sistem-asli.md#hitungan-harian).
 
 Pasien yang baru
 didaftarkan langsung mendapat faktor awal: dua minggu pertama pengobatan (10), belum punya PMO (15), dan tanpa
@@ -285,7 +289,8 @@ Semua bobot adalah usulan dan perlu dikalibrasi bersama tenaga kesehatan dan dat
 
 Tiga pemeriksaan dengan nilai keyakinan 0–1: wajah cocok dengan foto terdaftar, tablet terlihat di tangan,
 gerakan menelan terdeteksi. Video ditandai "meragukan" bila keyakinan tablet di bawah 0,7. **Mesin hanya memberi
-tanda; keputusan menerima dosis selalu di tangan petugas.** Di prototipe, nilai keyakinan disimulasikan.
+tanda; keputusan menerima dosis selalu di tangan petugas.** Di demo, nilai keyakinan disimulasikan. Di sistem asli belum ada
+model: HP hanya memeriksa cahaya, gerakan, dan durasi.
 
 ## 9. Kebutuhan non-fungsional
 
@@ -295,8 +300,8 @@ tanda; keputusan menerima dosis selalu di tangan petugas.** Di prototipe, nilai 
 | **Aksesibilitas** | Navigasi penuh dengan papan ketik di dasbor, kontras warna cukup, animasi mati untuk pengguna yang memilih "kurangi gerakan" |
 | **Koneksi lemah** | Video tetap tersimpan tanpa sinyal dan terkirim belakangan |
 | **Privasi** | Persetujuan pasien sebelum merekam, video dihapus setelah diverifikasi, akses data sesuai peran, sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi |
-| **Keamanan** | Validasi input di server, query berparameter, header keamanan; autentikasi sebelum dipakai dengan data nyata |
-| **Biaya** | Berjalan di paket gratis Cloudflare (Pages, Functions, D1) tanpa server yang "tidur" |
+| **Keamanan** | Validasi input di server, query berparameter, header keamanan, sandi dan PIN teracak, pembatas percobaan, izin per peran, jejak akses |
+| **Biaya** | Berjalan di paket gratis Cloudflare (Pages, Functions, D1, KV) tanpa server yang "tidur" |
 | **Kinerja** | Dasbor siap dipakai dalam beberapa detik di koneksi puskesmas; semua data satu puskesmas dimuat dalam satu permintaan |
 
 ## 10. Kebutuhan data dan informasi
@@ -312,17 +317,16 @@ kontak serumah, pesan, jadwal, tindak lanjut petugas, dan hasil akhir pengobatan
 28 hari, antrean video, surat rujukan untuk dokter, daftar tugas kader, riwayat tindak lanjut, jadwal yang akan
 datang, dan hasil akhir.
 
-## 11. Ruang lingkup prototipe
+## 11. Ruang lingkup
 
-| Ada di prototipe | Disimulasikan | Belum dibuat |
-| --- | --- | --- |
-| Halaman depan | Kamera, video, dan pra-cek AI | Login dan hak akses sungguhan |
-| Aplikasi pasien: 13 layar | Kode SMS dan notifikasi HP | Model pra-cek video |
-| Aplikasi PMO: 6 layar | Halaman masuk petugas | Integrasi SITB dan SATUSEHAT |
-| Aplikasi kader: 5 layar | Tanpa sinyal, lewat tombol di samping HP | Laporan program (TB.03 dan sejenisnya) |
-| Dasbor petugas: hari ini, kabar masuk, verifikasi, tindak lanjut, cek dahak, tutup pengobatan, kohort, pendaftaran | "Hari ini" dikunci ke 14 Desember 2026 | Aplikasi di Play Store |
-| Halaman dokter: surat rujukan dan keputusan | | |
-| API dan database untuk semua catatan di atas | | |
+| | Demo | Sistem asli | Belum dibuat |
+| --- | --- | --- | --- |
+| **Akun** | Tanpa akun, bebas ganti peran | Akun dan hak akses lima peran | Kode lewat SMS, banyak puskesmas |
+| **Aplikasi HP** | 24 layar di bingkai HP | Layar penuh, bisa dipasang, jalan tanpa sinyal | Aplikasi di Play Store |
+| **Video** | Simulasi | Direkam kamera, ditonton petugas, dihapus | Model AI yang menilai obat ditelan |
+| **Pengingat** | Contoh tampilan | Pemberitahuan HP terjadwal | – |
+| **Tanggal dan skor** | Dikunci ke 14 Desember 2026 | Tanggal sungguhan, dihitung tiap hari | Bobot yang sudah divalidasi |
+| **Dasbor dan dokter** | Antrean, verifikasi, kohort, pendaftaran, rujukan | Sama, ditambah tim dan ambil obat | Laporan program (TB.03), SITB, SATUSEHAT |
 
 Kelima peran saling terhubung. Keluhan yang dikirim dari HP pasien langsung mengubah antrean petugas dan masuk ke
 meja dokter; keputusan dokter kembali ke HP pasien dan PMO.
@@ -331,9 +335,10 @@ meja dokter; keputusan dokter kembali ke HP pasien dan PMO.
 
 1. **Validasi:** wawancara petugas TB, uji kegunaan (SUS ≥ 70, tugas pagi < 10 menit), dan kalibrasi bobot skor.
    Rencananya ada di [pengujian.md](pengujian.md).
-2. **Versi pakai pertama:** login dan hak akses per peran, notifikasi HP sungguhan, perekaman kamera, faktor risiko dari
-   dosis harian dihitung setiap malam.
-3. **Lapangan:** uji coba di satu puskesmas dengan pengawasan tatap muka tetap berjalan sebagai pembanding.
+2. **Versi pakai pertama (selesai, Desember 2026):** login dan hak akses per peran, pemberitahuan HP, perekaman kamera, faktor
+   risiko dari dosis harian. Berikutnya dicoba oleh teman dan keluarga dengan data karangan.
+3. **Lapangan:** uji coba di satu puskesmas dengan pengawasan tatap muka tetap berjalan sebagai pembanding, setelah
+   [syaratnya](sistem-asli.md#sebelum-dipakai-pasien-sungguhan) terpenuhi.
 4. **Integrasi:** model pra-cek video sungguhan, sinkronisasi ke SITB dan SATUSEHAT.
 
 ## 13. Risiko dan mitigasi

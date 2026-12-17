@@ -457,22 +457,23 @@
 .lg-note svg {
   flex: none;
 }
-.lg-demo {
-  padding-top: 28px;
-  border-top: 1px dashed var(--line-2);
+.lg-demo h1 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
-.lg-demo h2 {
-  font-size: 16px;
-  margin-bottom: 12px;
+.lg-demo .lg-sub {
+  margin-top: 8px;
 }
 .lg-demo ul {
   list-style: none;
-  margin: 0 0 14px;
+  margin: 24px 0 20px;
   padding: 0;
   display: grid;
   gap: 8px;
 }
-.lg-demo a {
+.lg-demo li a {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -484,10 +485,10 @@
   font-size: 15px;
   transition: transform 0.2s var(--ease);
 }
-.lg-demo a:hover {
+.lg-demo li a:hover {
   transform: translateY(-2px);
 }
-.lg-demo a > span:nth-child(2) {
+.lg-demo li a > span:nth-child(2) {
   flex: 1;
 }
 .lg-demo b {
@@ -510,6 +511,18 @@
 }
 .lg-demo .arrow {
   color: var(--faint);
+}
+.lg-asli {
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-2);
+  font-size: 15px;
+  color: var(--muted);
+}
+.lg-asli a {
+  display: inline-block;
+  padding-block: 4px;
+  font-weight: 700;
+  color: var(--daun);
 }
 
 @media (max-width: 960px) {

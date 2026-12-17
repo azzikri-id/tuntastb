@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import Blister from '../components/Blister'
 import { TIER_LABEL } from '../data/patients'
+import { ORANG } from '../data/orang'
 
 const COMMANDS = [
   {
@@ -31,6 +32,13 @@ const COMMANDS = [
   { id: 'keluar', label: 'Keluar', icon: 'logout', run: () => (window.location.hash = '/masuk') },
 ]
 
+// di sistem asli tidak ada demo untuk dibuka, dan petugas tidak membuka aplikasi orang lain
+const PERINTAH_ASLI = [
+  ...COMMANDS.filter((c) => ['video', 'today', 'kohort', 'green', 'daftar'].includes(c.id)),
+  { id: 'tim', label: 'Tim dan profil puskesmas', icon: 'people', run: () => (window.location.hash = '/tim') },
+  { id: 'akun', label: 'Akun saya, ganti kata sandi, keluar', icon: 'user', run: () => (window.location.hash = '/akun') },
+]
+
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 export default function CommandPalette({ patients, onClose, onPick }) {
@@ -56,7 +64,7 @@ export default function CommandPalette({ patients, onClose, onPick }) {
     )
       .slice(0, 7)
       .map((p) => ({ type: 'patient', key: p.id, id: p.id, p }))
-    const cmds = COMMANDS.filter((c) => !t || norm(c.label).includes(t)).map((c) => ({ type: 'cmd', key: c.id, ...c }))
+    const cmds = (ORANG.nyata ? PERINTAH_ASLI : COMMANDS).filter((c) => !t || norm(c.label).includes(t)).map((c) => ({ type: 'cmd', key: c.id, ...c }))
     return t ? [...pts, ...cmds] : [...cmds.slice(0, 3), ...pts, ...cmds.slice(3)]
   }, [q, patients])
 

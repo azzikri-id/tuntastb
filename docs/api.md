@@ -1,4 +1,6 @@
-# API
+# API demo
+
+Dokumen ini untuk demo publik. API sistem asli (`/api/app/*`) ada di [sistem-asli.md](sistem-asli.md#api).
 
 Endpoint berjalan sebagai **Cloudflare Pages Functions** di [`functions/api`](../functions/api) dan membaca
 database D1 lewat binding `DB`. Semua jawaban berupa JSON dengan `Cache-Control: no-store`.
@@ -206,6 +208,6 @@ Galat dijawab dengan `{ "ok": false, "pesan": "…" }` dan kode status yang sesu
 - Data sesi demo, termasuk pasien yang didaftarkan pengunjung, dibersihkan otomatis setelah 7 hari.
 - Middleware [`functions/api/_middleware.js`](../functions/api/_middleware.js) menolak alamat dan metode yang
   tidak terdaftar sebelum mencapai endpoint.
-- Header keamanan situs (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`)
+- Header keamanan situs (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`)
   diatur di [`public/_headers`](../public/_headers).
-- Belum ada autentikasi: ini demo publik dengan data fiktif.
+- Tidak ada autentikasi, karena ini demo publik dengan data fiktif. Akun dan hak akses ada di sistem asli.

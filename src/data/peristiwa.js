@@ -2,6 +2,8 @@
 // Dipakai bersama: API memvalidasi dan menyimpannya (functions/api/peristiwa.js), frontend menurunkan
 // strip, faktor risiko, dan status rujukan darinya. Isi klinisnya contoh untuk prototipe dan perlu
 // ditinjau tenaga kesehatan.
+import { ORANG } from './orang.js'
+import { tanggalWIB } from './harian.js'
 
 export const KELUHAN = [
   { id: 'mual', label: 'Mual', saran: 'Minum obat sesudah makan ringan, atau menjelang tidur.' },
@@ -184,6 +186,27 @@ const PERIKSA = {
 }
 export const JENIS_PERISTIWA = Object.keys(PERIKSA)
 
+/** Jenis yang hanya ada di sistem asli. "buka" membatalkan penutupan pengobatan yang keliru. */
+export const LAMA_OBAT = [7, 14, 28]
+const PERIKSA_ASLI = {
+  ...PERIKSA,
+  tindakan(d) {
+    if (Object.hasOwn(TINDAKAN_PETUGAS, d.kode)) return { kode: d.kode, catatan: teks(d.catatan) }
+  },
+  ambil(d) {
+    if (LAMA_OBAT.includes(d.hari)) return { hari: d.hari }
+  },
+  buka(d) {
+    const catatan = teks(d.catatan)
+    if (catatan.length >= 3) return { catatan }
+  },
+}
+export const JENIS_ASLI = Object.keys(PERIKSA_ASLI)
+export function cekPeristiwaAsli(jenis, data) {
+  if (!Object.hasOwn(PERIKSA_ASLI, jenis) || !data || typeof data !== 'object') return null
+  return PERIKSA_ASLI[jenis](data) ?? null
+}
+
 /** Mengembalikan data yang sudah dirapikan, atau null kalau tidak valid. */
 export function cekPeristiwa(jenis, data) {
   if (!Object.hasOwn(PERIKSA, jenis) || !data || typeof data !== 'object') return null
@@ -193,14 +216,18 @@ export function cekPeristiwa(jenis, data) {
 /* ---------- nilai turunan ---------- */
 
 const JAWABAN_PETUGAS = new Set(['tindakan', 'dokter', 'akhir'])
+// berapa hari sebuah catatan masih diperhitungkan di sistem asli
+const BERLAKU = { keluhan: 7, beratDitangani: 14, kunjungan: 7, rujukanSelesai: 14, kabarKader: 3 }
 
 /**
  * Menurunkan keadaan terkini dari data dasar + peristiwa (terurut dari yang paling lama).
  * Peristiwa dengan dasar: true adalah data awal; poinnya sudah termasuk di faktor risiko dasar.
+ * kini: waktu sekarang (ms), hanya diisi sistem asli: catatan lama berhenti menambah skor. Di demo semuanya terjadi "hari ini".
  */
-export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa) {
+export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa, kini = null) {
   const semua = (jenis) => peristiwa.filter((e) => e.jenis === jenis)
   const akhirnya = (jenis) => semua(jenis).at(-1) ?? null
+  const masih = (e, hari) => kini === null || kini - Date.parse(e.at) <= hari * 864e5
   const strip = [...stripDasar]
   const iniHari = strip.length - 1
 
@@ -213,29 +240,36 @@ export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa)
   const keluhan = akhirnya('keluhan')
   // satu hasil per bulan: yang terakhir dicatat berlaku
   const dahak = [2, 5, 6].map((b) => semua('dahak').filter((d) => d.bulan === b).at(-1)).filter(Boolean)
-  const dahakPositif = dahak.filter((d) => d.hasil === 'positif').at(-1)
+  // positif di bulan ke-2 tidak lagi dihitung kalau pemeriksaan sesudahnya negatif
+  const dahakPositif = dahak.at(-1)?.hasil === 'positif' ? dahak.at(-1) : undefined
   const kunjungan = akhirnya('kunjungan')
   const sesudah = (e, lain) => Boolean(e && lain && lain.at >= e.at)
 
   const faktor = []
-  if (keluhan && !keluhan.dasar && keluhan.tingkat !== 'normal') {
-    const nama = kecil(namaKeluhan(keluhan.gejala))
-    if (keluhan.tingkat === 'ringan')
-      faktor.push({ pts: Math.min(20, 5 + 5 * keluhan.gejala.length), text: `Melapor keluhan ringan: ${nama}` })
-    else if (sesudah(keluhan, dokter)) faktor.push({ pts: 28, text: `Efek samping berat (${nama}), sudah ditangani dokter` })
-    else faktor.push({ pts: 70, text: `Keluhan berat: ${nama}. Perlu diperiksa hari ini` })
+  // keluhan berat yang belum diputuskan dokter tetap dihitung walau sesudahnya ada keluhan ringan
+  const beratTerbuka = semua('keluhan').findLast((e) => e.tingkat === 'berat' && !e.dasar && !sesudah(e, dokter))
+  if (keluhan && !keluhan.dasar && (keluhan.tingkat !== 'normal' || beratTerbuka)) {
+    const dinilai = beratTerbuka ?? keluhan
+    const nama = kecil(namaKeluhan(dinilai.gejala))
+    if (dinilai.tingkat === 'ringan') {
+      if (masih(dinilai, BERLAKU.keluhan))
+        faktor.push({ pts: Math.min(20, 5 + 5 * dinilai.gejala.length), text: `Melapor keluhan ringan: ${nama}` })
+    } else if (!beratTerbuka) {
+      if (masih(dokter, BERLAKU.beratDitangani)) faktor.push({ pts: 28, text: `Efek samping berat (${nama}), sudah ditangani dokter` })
+    } else faktor.push({ pts: 70, text: `Keluhan berat: ${nama}. Perlu diperiksa hari ini` })
   }
   if (dahakPositif) {
     const label = `Dahak ${BULAN_DAHAK[dahakPositif.bulan]} masih positif`
     if (sesudah(dahakPositif, dokter)) faktor.push({ pts: 25, text: `${label}, sudah ditangani dokter` })
     else faktor.push({ pts: dahakPositif.bulan === 2 ? 40 : 70, text: label })
   }
-  if (kunjungan && !kunjungan.bertemu) faktor.push({ pts: 15, text: 'Kader berkunjung, pasien tidak di rumah' })
+  if (kunjungan && !kunjungan.bertemu && masih(kunjungan, BERLAKU.kunjungan)) faktor.push({ pts: 15, text: 'Kader berkunjung, pasien tidak di rumah' })
   faktor.sort((a, b) => b.pts - a.pts)
 
   // rujukan ke dokter: keluhan berat, dahak positif, atau dirujuk petugas
+  const berat = semua('keluhan').findLast((e) => e.tingkat === 'berat')
   const pemicu = [
-    keluhan?.tingkat === 'berat' && { sumber: 'keluhan', e: keluhan },
+    berat && { sumber: 'keluhan', e: berat },
     dahakPositif && { sumber: 'dahak', e: dahakPositif },
     ...semua('tindakan')
       .filter((t) => t.kode === 'rujuk_dokter')
@@ -243,19 +277,22 @@ export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa)
   ]
     .filter(Boolean)
     .sort((a, b) => a.e.at.localeCompare(b.e.at))
-  const rujukan = pemicu.length
+  const pemicuAkhir = pemicu.at(-1)
+  const lama = pemicuAkhir && sesudah(pemicuAkhir.e, dokter) && dokter.keputusan !== 'henti_sementara' && !masih(dokter, BERLAKU.rujukanSelesai)
+  const rujukan = pemicuAkhir && !lama
     ? {
-        sumber: pemicu.at(-1).sumber,
-        at: pemicu.at(-1).e.at,
-        dasar: Boolean(pemicu.at(-1).e.dasar),
+        sumber: pemicuAkhir.sumber,
+        at: pemicuAkhir.e.at,
+        dasar: Boolean(pemicuAkhir.e.dasar),
         catatan: pemicu.findLast((x) => x.e.catatan)?.e.catatan ?? null,
-        selesai: sesudah(pemicu.at(-1).e, dokter),
+        selesai: sesudah(pemicuAkhir.e, dokter),
       }
     : null
 
   // tanggapan terakhir petugas/dokter, dan kejadian baru yang belum ditanggapi sesudahnya
   const tanggapan = peristiwa
     .filter((e) => !e.dasar && (JAWABAN_PETUGAS.has(e.jenis) || (e.jenis === 'verifikasi' && e.keputusan === 'rekam_ulang')))
+    .filter((e) => e.jenis !== 'akhir' || !sesudah(e, akhirnya('buka'))) // pengobatan yang dibuka lagi tidak lagi "sudah ditutup"
     .at(-1)
   const dibalas = peristiwa.filter((e) => !e.dasar && (JAWABAN_PETUGAS.has(e.jenis) || (e.jenis === 'pesan' && e.dari === 'petugas'))).at(-1)
   const masuk = peristiwa.filter(
@@ -264,13 +301,13 @@ export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa)
       (!dibalas || e.at > dibalas.at) &&
       ((e.jenis === 'keluhan' && e.tingkat !== 'normal') ||
         (e.jenis === 'pesan' && e.dari === 'pasien') ||
-        e.jenis === 'kunjungan' ||
-        (e.jenis === 'skrining' && e.hasil.some((k) => k.hasil !== 'aman'))),
+        (e.jenis === 'kunjungan' && masih(e, BERLAKU.kabarKader)) ||
+        (e.jenis === 'skrining' && masih(e, BERLAKU.kabarKader) && e.hasil.some((k) => k.hasil !== 'aman'))),
   )
   // keluhan berat atau dahak positif yang baru membuat pasien kembali "belum ditangani"
-  const genting = [keluhan?.tingkat === 'berat' && !keluhan.dasar && keluhan, dahakPositif && !dahakPositif.dasar && dahakPositif]
-    .filter(Boolean)
-    .some((e) => !sesudah(e, tanggapan))
+  const genting = [beratTerbuka, dahakPositif && !dahakPositif.dasar && dahakPositif].filter(Boolean).some((e) => !sesudah(e, tanggapan))
+  // di sistem asli "sudah ditangani" hanya berlaku sampai hari berganti
+  const berlaku = tanggapan && (kini === null || tanggalWIB(tanggapan.at) === tanggalWIB(kini))
 
   return {
     strip,
@@ -282,16 +319,17 @@ export function turunkan({ strip: stripDasar, reasons: faktorDasar }, peristiwa)
     kunjungan,
     skrining: akhirnya('skrining'),
     pesan: semua('pesan'),
-    akhir: akhirnya('akhir'),
+    akhir: sesudah(akhirnya('akhir'), akhirnya('buka')) ? null : akhirnya('akhir'),
+    beratTerbuka: beratTerbuka ?? null,
     rujukan,
     masuk,
-    tanggapan: tanggapan && !genting ? tanggapan : null,
+    tanggapan: berlaku && !genting ? tanggapan : null,
   }
 }
 
 /** Nama singkat tanggapan petugas, untuk baris "sudah ditangani". */
 export function namaTanggapan(e) {
-  if (e.jenis === 'dokter') return `dr. Hana: ${kecil(KEPUTUSAN_DOKTER[e.keputusan].label)}`
+  if (e.jenis === 'dokter') return `${e.oleh ?? ORANG.dokter.panggil}: ${kecil(KEPUTUSAN_DOKTER[e.keputusan].label)}`
   if (e.jenis === 'akhir') return `Pengobatan ditutup: ${kecil(HASIL_AKHIR[e.hasil].label)}`
   if (e.jenis === 'verifikasi') return 'Diminta rekam ulang'
   return TINDAKAN_PETUGAS[e.kode]
@@ -321,11 +359,15 @@ export function kalimatPeristiwa(e) {
     case 'pesan':
       return e.dari === 'pasien' ? `Pesan pasien: “${e.teks}”` : `Dibalas: “${e.teks}”`
     case 'dokter':
-      return `dr. Hana: ${kecil(KEPUTUSAN_DOKTER[e.keputusan].label)}${e.catatan ? `. ${e.catatan}` : ''}`
+      return `${e.oleh ?? ORANG.dokter.panggil}: ${kecil(KEPUTUSAN_DOKTER[e.keputusan].label)}${e.catatan ? `. ${e.catatan}` : ''}`
     case 'dahak':
       return `Cek dahak ${BULAN_DAHAK[e.bulan]}: ${e.hasil}`
     case 'akhir':
       return `Pengobatan ditutup: ${kecil(HASIL_AKHIR[e.hasil].label)}`
+    case 'ambil':
+      return `Obat untuk ${e.hari} hari diambil`
+    case 'buka':
+      return `Pengobatan dibuka lagi. ${e.catatan}`
     case 'tindakan':
       return `${TINDAKAN_PETUGAS[e.kode]}${e.catatan ? `. ${e.catatan}` : ''}`
     default:

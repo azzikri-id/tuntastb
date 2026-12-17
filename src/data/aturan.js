@@ -38,17 +38,35 @@ export function samarkanTelepon(nomor) {
   return d.length >= 10 ? `${d.slice(0, 4)}-••••-${d.slice(-4)}` : null
 }
 
-/** Validasi data pendaftaran. Mengembalikan objek galat per kolom (kosong = valid). */
-export function cekPendaftaran(d) {
+/** "+62 812-3456-7890" -> "081234567890". null kalau bukan nomor HP Indonesia. */
+export function rapikanHp(nomor) {
+  const d = String(nomor ?? '').replace(/\D/g, '').replace(/^62/, '0')
+  return /^08\d{8,11}$/.test(d) ? d : null
+}
+
+/**
+ * Validasi data pendaftaran. Mengembalikan objek galat per kolom (kosong = valid).
+ * asli: aturan sistem asli: { desa: [...], hariIni: 'YYYY-MM-DD' }. Pasien boleh tanpa HP kalau PMO punya,
+ * dan boleh didaftarkan di tengah pengobatan (mulai). Kosong = aturan demo.
+ */
+export function cekPendaftaran(d, asli = null) {
   const g = {}
+  const daftarDesa = asli?.desa ?? DESA
   const teks = (v) => (typeof v === 'string' ? v.trim() : '')
   const nama = teks(d.nama)
   if (nama.length < 3 || nama.length > 60) g.nama = 'Nama 3–60 huruf.'
   if (!Number.isInteger(d.umur) || d.umur < 15 || d.umur > 110) g.umur = 'Umur 15–110 tahun (pasien anak memakai alur lain).'
   if (!['L', 'P'].includes(d.jenisKelamin)) g.jenisKelamin = 'Pilih jenis kelamin.'
-  if (!DESA.includes(d.desa)) g.desa = 'Pilih desa di wilayah puskesmas.'
+  if (!daftarDesa.includes(d.desa)) g.desa = 'Pilih desa di wilayah puskesmas.'
   if (!/^\d{1,3}$/.test(String(d.rt ?? ''))) g.rt = 'RT berupa angka.'
-  if (!/^08\d{8,11}$/.test(String(d.telepon ?? '').replace(/\D/g, ''))) g.telepon = 'Nomor HP diawali 08, 10–13 angka.'
+  const tanpaHp = asli && !teks(d.telepon)
+  if (tanpaHp && !rapikanHp(d.pmo?.telepon)) g.telepon = 'Isi nomor HP pasien, atau nomor HP PMO kalau pasien tidak punya.'
+  if (!tanpaHp && !rapikanHp(d.telepon)) g.telepon = 'Nomor HP diawali 08, 10–13 angka.'
+  if (asli && d.mulai !== undefined) {
+    const sah = /^\d{4}-\d\d-\d\d$/.test(String(d.mulai)) && !Number.isNaN(Date.parse(d.mulai))
+    const lalu = sah ? Math.round((Date.parse(asli.hariIni) - Date.parse(d.mulai)) / 864e5) : -1
+    if (lalu < 0 || lalu > 179) g.mulai = 'Pilih hari ini atau tanggal dalam 6 bulan terakhir.'
+  }
   if (!Object.hasOwn(HASIL_TES, d.hasilTes)) g.hasilTes = 'Pilih dasar diagnosis.'
   if (!Number.isInteger(d.beratBadan) || d.beratBadan > 150 || tabletKdt(d.beratBadan) === null)
     g.beratBadan = 'Berat 30–150 kg. Di bawah 30 kg perlu dosis khusus dari dokter.'
@@ -56,7 +74,7 @@ export function cekPendaftaran(d) {
     const n = teks(d.pmo.nama).length
     if (n < 2 || n > 60) g.pmoNama = 'Isi nama PMO (2–60 huruf).'
     if (!HUBUNGAN_PMO.includes(d.pmo.hubungan)) g.pmoHubungan = 'Pilih hubungan.'
-    if (d.pmo.telepon && !/^08\d{8,11}$/.test(String(d.pmo.telepon).replace(/\D/g, '')))
+    if (d.pmo.telepon && !rapikanHp(d.pmo.telepon))
       g.pmoTelepon = 'Nomor HP diawali 08, 10–13 angka.'
   }
   if (!d.setujuVideo && !d.pmo) g.setujuVideo = 'Tanpa persetujuan video, pasien wajib punya PMO.'

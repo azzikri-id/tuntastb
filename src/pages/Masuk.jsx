@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import Logo from '../components/Logo'
 import Icon from '../components/Icon'
 import Blister from '../components/Blister'
@@ -14,22 +13,8 @@ const DEMO = [
 // strip hiasan: satu bulan pengobatan yang hampir sempurna
 const HIAS = Array.from({ length: 40 }, (_, i) => (i === 39 ? 't' : i === 11 || i === 30 ? 'p' : i === 22 ? 'm' : 'o'))
 
+/** Pintu demo: pilih peran, tanpa akun. Yang punya akun masuk lewat /app (sistem asli). */
 export default function Masuk() {
-  const [id, setId] = useState('')
-  const [sandi, setSandi] = useState('')
-  const [lihat, setLihat] = useState(false)
-  const [galat, setGalat] = useState('')
-
-  const kirim = (e) => {
-    e.preventDefault()
-    if (!id.trim() || !sandi) {
-      setGalat('Isi email atau NIP dan kata sandi.')
-      return
-    }
-    // prototipe: belum ada autentikasi sungguhan, semua akun masuk sebagai petugas TB demo
-    window.location.hash = '/petugas'
-  }
-
   return (
     <div className="lg-page">
       <aside className="lg-art">
@@ -43,50 +28,9 @@ export default function Masuk() {
       </aside>
 
       <main className="lg-main">
-        <form className="lg-form" onSubmit={kirim} noValidate>
-          <h1>Masuk</h1>
-          <p className="lg-sub">Untuk petugas puskesmas, dokter, dan kader.</p>
-
-          <label className="fm-field">
-            <span>Email atau NIP</span>
-            <input
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              autoComplete="username"
-              placeholder="rina@puskesmas-sukamaju.go.id"
-              aria-invalid={Boolean(galat && !id.trim())}
-            />
-          </label>
-          <label className="fm-field">
-            <span>Kata sandi</span>
-            <span className="fm-pass">
-              <input
-                type={lihat ? 'text' : 'password'}
-                value={sandi}
-                onChange={(e) => setSandi(e.target.value)}
-                autoComplete="current-password"
-                aria-invalid={Boolean(galat && !sandi)}
-              />
-              <button type="button" onClick={() => setLihat((x) => !x)} aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>
-                <Icon name="eye" size={18} />
-              </button>
-            </span>
-          </label>
-          {galat && (
-            <p className="fm-error" role="alert">
-              {galat}
-            </p>
-          )}
-          <button className="btn lg-submit">
-            Masuk <Icon name="arrow" size={16} className="arrow" />
-          </button>
-          <p className="lg-note">
-            <Icon name="lock" size={14} /> Akses tercatat. Data pasien dilindungi sesuai UU Pelindungan Data Pribadi.
-          </p>
-        </form>
-
         <section className="lg-demo" aria-labelledby="lg-demo-h">
-          <h2 id="lg-demo-h">Coba tanpa akun</h2>
+          <h1 id="lg-demo-h">Mau lihat dari sisi siapa?</h1>
+          <p className="lg-sub">Demo ini terbuka tanpa akun. Kelima peran memakai data contoh yang sama, jadi yang dikirim dari satu layar muncul di layar lain.</p>
           <ul>
             {DEMO.map((d) => (
               <li key={d.href}>
@@ -103,7 +47,9 @@ export default function Masuk() {
               </li>
             ))}
           </ul>
-          <p className="lg-note">Pasien dan PMO masuk lewat aplikasi HP dengan nomor HP dan kode SMS.</p>
+          <p className="lg-asli">
+            Sudah punya akun dari puskesmas? <a href="/app">Masuk ke aplikasi</a>
+          </p>
         </section>
       </main>
     </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Layar, Lonceng, NAV_KADER } from './PhoneNav'
-import { TODAY, fmtWithDay, initials, waktuPeristiwa } from '../data/patients'
+import { TODAY, fmtWithDay, iniHari, initials, waktuPeristiwa } from '../data/patients'
+import { ORANG, pencatat } from '../data/orang'
 import { tabletKdt } from '../data/aturan'
 import { ALASAN_TIDAK_MINUM, GEJALA_TB, TINDAKAN_KADER, kalimatPeristiwa, nilaiKontak } from '../data/peristiwa'
 
@@ -10,11 +11,12 @@ const hariMenuju = (date) => Math.round((date - TODAY) / 864e5)
 
 /**
  * Tugas kader diturunkan dari data pasien: kunjungan rumah dari tindak lanjut petugas,
- * pasien merah yang sudah dijadwalkan pagi tadi, dan keluarga yang kontaknya belum diperiksa.
+ * pasien merah yang sudah dijadwalkan pagi tadi (hanya di demo), dan keluarga yang kontaknya belum diperiksa.
+ * Di sistem asli server sudah menyaring pasiennya (server/app/pasien.js), tugas yang beres hilang esok harinya.
  */
 export function susunTugas(list) {
   const jadwal = (p) => p.events.findLast((e) => e.jenis === 'tindakan' && e.kode === 'kunjungan_rumah')
-  const pagi = list.filter((p) => p.base.reasons.reduce((s, r) => s + r.pts, 0) >= 70)
+  const pagi = ORANG.nyata ? [] : list.filter((p) => p.base.reasons.reduce((s, r) => s + r.pts, 0) >= 70)
   const kunjungan = list
     .filter((p) => !p.akhir && (pagi.includes(p) || jadwal(p)))
     .map((p) => {
@@ -23,15 +25,16 @@ export function susunTugas(list) {
         p,
         baru: Boolean(j),
         alasan: p.reasons[0]?.text ?? 'Kunjungan dari petugas',
-        dari: j ? `Dijadwalkan Ns. Rina · ${waktuPeristiwa(j)}` : `Dari Ns. Rina · 08.${String(10 + pagi.indexOf(p) * 7).padStart(2, '0')}`,
+        dari: j ? `Dijadwalkan ${pencatat(j, 'petugas')} · ${waktuPeristiwa(j)}` : `Dari Ns. Rina · 08.${String(10 + pagi.indexOf(p) * 7).padStart(2, '0')}`,
         catatan: j?.catatan,
         selesai: Boolean(p.kunjungan && (!j || p.kunjungan.at >= j.at)),
       }
     })
+    .filter((t) => !ORANG.nyata || !t.selesai || iniHari(t.p.kunjungan))
     .sort((a, b) => Number(a.selesai) - Number(b.selesai) || Number(b.baru) - Number(a.baru) || b.p.score - a.p.score)
   // pasien yang baru didaftarkan juga perlu diperiksa kontak serumahnya
   const keluarga = list
-    .filter((p) => !p.akhir && (p.contacts.length || p.day === 1 || p.skrining))
+    .filter((p) => !p.akhir && (ORANG.nyata ? !p.skrining || iniHari(p.skrining) : p.contacts.length || p.day === 1 || p.skrining))
     .map((p) => ({ p, selesai: Boolean(p.skrining) }))
   return { kunjungan, keluarga, sisa: [...kunjungan, ...keluarga].filter((t) => !t.selesai).length }
 }
@@ -57,7 +60,7 @@ export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = fal
       <header className="ph-top">
         <div>
           <p className="ph-hello">{fmtWithDay(TODAY)}</p>
-          <p className="ph-name">Pak Udin · Kader Sukamaju</p>
+          <p className="ph-name">{ORANG.nyata ? `${ORANG.saya.panggil} · Kader` : 'Pak Udin · Kader Sukamaju'}</p>
         </div>
         <Lonceng ada={kunjungan.some((t) => t.baru && !t.selesai)} onClick={() => onNav?.('kd-riwayat')} interactive={interactive} />
       </header>
@@ -73,6 +76,7 @@ export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = fal
       </p>
 
       <p className="ph-sec">Kunjungan rumah</p>
+      {!kunjungan.length && <p className="ph-syarat">Belum ada kunjungan yang ditugaskan.</p>}
       <ul className="ph-tasks">
         {kunjungan.map(({ p, baru, alasan, dari, catatan, selesai }) => (
           <Tugas key={p.id} selesai={selesai} onClick={() => onOpen(p.id)} tab={tab} avatar={initials(p.name)} kelasAvatar={`tier-${p.tier}`}>
@@ -83,13 +87,14 @@ export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = fal
             <small>
               {p.desa} RT {p.rt}
             </small>
-            <span className="ph-task__why">{selesai ? 'Laporan terkirim ke Ns. Rina' : catatan || alasan}</span>
+            <span className="ph-task__why">{selesai ? `Laporan terkirim ke ${ORANG.petugas.panggil}` : catatan || alasan}</span>
             <span className="ph-task__from">{dari}</span>
           </Tugas>
         ))}
       </ul>
 
       <p className="ph-sec">Pemeriksaan kontak serumah</p>
+      {!keluarga.length && <p className="ph-syarat">Semua keluarga sudah diperiksa.</p>}
       <ul className="ph-tasks">
         {keluarga.map(({ p, selesai }) => (
           <Tugas key={p.id} selesai={selesai} onClick={() => onContacts(p.id)} tab={tab} avatar={<Icon name="people" size={18} />}>
@@ -97,7 +102,7 @@ export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = fal
             <small>
               {p.desa} RT {p.rt} · {p.contacts.length ? `${p.contacts.length} orang` : 'belum didata'}
             </small>
-            <span className="ph-task__why">{selesai ? 'Hasil terkirim ke Ns. Rina' : 'Skrining gejala TBC untuk semua yang serumah'}</span>
+            <span className="ph-task__why">{selesai ? `Hasil terkirim ke ${ORANG.petugas.panggil}` : 'Skrining gejala TBC untuk semua yang serumah'}</span>
           </Tugas>
         ))}
       </ul>
@@ -134,6 +139,11 @@ export function KaderVisit({ p, onKirim, onBack, interactive = false }) {
       <p className="ph-hello">
         {p.desa} RT {p.rt} · {p.reasons[0]?.text}
       </p>
+      {ORANG.nyata && p.phone && (
+        <a className="ph-link" href={`tel:${p.phone}`}>
+          Telepon pasien dulu: {p.phone}
+        </a>
+      )}
 
       <p className="ph-sec">Bertemu pasien?</p>
       <div className="ph-seg" role="radiogroup" aria-label="Bertemu pasien">
@@ -336,9 +346,20 @@ export function KaderContacts({ p, onKirim, onBack, onNav, interactive = false }
   )
 }
 
+/** Menu Kontak saat tidak ada keluarga yang perlu diperiksa (hanya mungkin di sistem asli). */
+export function KontakKosong({ onNav, interactive = false }) {
+  return (
+    <Layar kelas="ph-se" nav={NAV_KADER} active="kd-contacts" onNav={onNav} interactive={interactive}>
+      <p className="ph-title">Kontak serumah</p>
+      <p className="ph-syarat">Semua keluarga di wilayahmu sudah diperiksa. Kalau ada pasien baru, keluarganya muncul di sini.</p>
+    </Layar>
+  )
+}
+
+const masihBaru = (e) => !ORANG.nyata || Date.now() - Date.parse(e.at) < 14 * 864e5
 export const laporanKader = (list) =>
   list
-    .flatMap((p) => p.events.filter((e) => !e.dasar && (e.jenis === 'kunjungan' || e.jenis === 'skrining')).map((e) => ({ p, e })))
+    .flatMap((p) => p.events.filter((e) => !e.dasar && masihBaru(e) && (e.jenis === 'kunjungan' || e.jenis === 'skrining')).map((e) => ({ p, e })))
     .sort((a, b) => b.e.at.localeCompare(a.e.at))
 
 /** Laporan yang sudah dikirim kader, ditambah kunjungan minggu lalu dari catatan puskesmas. */
@@ -346,28 +367,32 @@ export function KaderRiwayat({ laporan, onNav, interactive = false }) {
   return (
     <Layar kelas="ph-se" nav={NAV_KADER} active="kd-riwayat" onNav={onNav} interactive={interactive}>
       <p className="ph-title">Laporan saya</p>
-      <p className="ph-sec">Hari ini</p>
+      <p className="ph-sec">{ORANG.nyata ? '14 hari terakhir' : 'Hari ini'}</p>
       {laporan.length ? (
         <ul className="ph-lapor">
           {laporan.map(({ p, e }) => (
             <li key={`${p.id}${e.at}${e.jenis}`} className="ph-card">
               <b>{p.name}</b>
               <p>{kalimatPeristiwa(e)}</p>
-              <small>{e.tertunda ? 'Tersimpan di HP, menunggu sinyal' : `${waktuPeristiwa(e)} · diterima Ns. Rina`}</small>
+              <small>{e.tertunda ? 'Tersimpan di HP, menunggu sinyal' : `${waktuPeristiwa(e)} · diterima ${ORANG.petugas.panggil}`}</small>
             </li>
           ))}
         </ul>
       ) : (
         <p className="ph-syarat">Belum ada laporan. Selesaikan satu tugas, nanti muncul di sini.</p>
       )}
-      <p className="ph-sec">Minggu lalu</p>
-      <ul className="ph-lapor">
-        <li className="ph-card">
-          <b>Yohanes Bria</b>
-          <p>Kader berkunjung, pasien tidak di rumah.</p>
-          <small>Kam, 10 Des · diterima Ns. Rina</small>
-        </li>
-      </ul>
+      {!ORANG.nyata && (
+        <>
+          <p className="ph-sec">Minggu lalu</p>
+          <ul className="ph-lapor">
+            <li className="ph-card">
+              <b>Yohanes Bria</b>
+              <p>Kader berkunjung, pasien tidak di rumah.</p>
+              <small>Kam, 10 Des · diterima Ns. Rina</small>
+            </li>
+          </ul>
+        </>
+      )}
     </Layar>
   )
 }

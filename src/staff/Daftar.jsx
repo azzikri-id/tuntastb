@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { TODAY, TOTAL_DAYS, INTENSIVE_DAYS, TIER_LABEL, addDays, fmtWithDay, tierOf } from '../data/patients'
-import { DESA, HASIL_TES, HUBUNGAN_PMO, JADWAL_AWAL, cekPendaftaran, faktorAwal, tabletKdt } from '../data/aturan'
+import { TODAY, TOTAL_DAYS, INTENSIVE_DAYS, TIER_LABEL, addDays, fmtWithDay, parseDate, tierOf, toISODate } from '../data/patients'
+import { jadwalAmbilAwal, jarakHari } from '../data/harian'
+import { ORANG } from '../data/orang'
+import { HASIL_TES, HUBUNGAN_PMO, JADWAL_AWAL, cekPendaftaran, faktorAwal, tabletKdt } from '../data/aturan'
 
 const KOSONG = {
   nama: '',
@@ -18,6 +20,7 @@ const KOSONG = {
   pmoHubungan: '',
   pmoTelepon: '',
   setujuVideo: false,
+  mulai: '', // sistem asli: kosong = hari ini
 }
 const CONTOH = {
   nama: 'Ratih Puspitasari',
@@ -49,6 +52,7 @@ function muatan(f) {
     beratBadan: angka(f.beratBadan),
     pmo: f.adaPmo ? { nama: f.pmoNama, hubungan: f.pmoHubungan, telepon: f.pmoTelepon || undefined } : null,
     setujuVideo: f.setujuVideo,
+    ...(ORANG.nyata && { mulai: f.mulai || toISODate(TODAY) }),
   }
 }
 
@@ -68,25 +72,37 @@ export default function Daftar({ sumber, onSubmit }) {
   const [coba, setCoba] = useState(false)
   const [kirim, setKirim] = useState(false)
   const [galatServer, setGalatServer] = useState(null)
-  const ubah = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+  const ubah = (k) => (e) => {
+    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+    setF((x) => ({ ...x, [k]: v }))
+    setGalatServer(null)
+  }
 
   const data = muatan(f)
-  const galat = { ...cekPendaftaran(data) }
-  if (f.nik && !/^\d{16}$/.test(f.nik.replace(/\s/g, ''))) galat.nik = 'NIK 16 angka.'
-  if (!f.nik) galat.nik = 'Isi NIK.'
-  const tampil = coba ? galat : {}
+  const asli = ORANG.nyata
+  const desa = ORANG.puskesmas.desa
+  const galat = { ...cekPendaftaran(data, asli ? { desa, hariIni: toISODate(TODAY) } : null) }
+  // NIK tidak diminta di sistem asli: belum tersambung ke SITB, jadi belum ada gunanya disimpan
+  if (!asli && f.nik && !/^\d{16}$/.test(f.nik.replace(/\s/g, ''))) galat.nik = 'NIK 16 angka.'
+  if (!asli && !f.nik) galat.nik = 'Isi NIK.'
+  const tampil = { ...(coba && galat), ...galatServer?.galat }
 
   const tablet = tabletKdt(data.beratBadan)
   const faktor = faktorAwal({ adaPmo: f.adaPmo, setujuVideo: f.setujuVideo })
   const skor = faktor.reduce((s, x) => s + x.pts, 0)
   const tier = tierOf(skor)
+  const hariIni = toISODate(TODAY)
+  const mulaiIso = data.mulai && !galat.mulai ? data.mulai : hariIni
+  const mulai = parseDate(mulaiIso)
+  const ambil = asli ? parseDate(jadwalAmbilAwal(mulaiIso, hariIni)) : addDays(TODAY, JADWAL_AWAL.ambilObat)
+  const hariKe = jarakHari(mulaiIso, hariIni) + 1
   const jadwal = [
-    ['Mulai minum obat', TODAY, 'hari ini'],
-    ['Ambil obat berikutnya', addDays(TODAY, JADWAL_AWAL.ambilObat), `hari ke-${JADWAL_AWAL.ambilObat + 1}`],
-    ['Cek dahak, masuk fase lanjutan', addDays(TODAY, INTENSIVE_DAYS - 1), `hari ke-${INTENSIVE_DAYS}`],
-    ['Cek dahak bulan ke-5', addDays(TODAY, 149), 'hari ke-150'],
-    ['Selesai pengobatan', addDays(TODAY, TOTAL_DAYS - 1), `hari ke-${TOTAL_DAYS}`],
-  ]
+    ['Mulai minum obat', mulai, hariKe === 1 ? 'hari ini' : `hari ini hari ke-${hariKe}`],
+    ['Ambil obat berikutnya', ambil, `hari ke-${jarakHari(mulaiIso, toISODate(ambil)) + 1}`],
+    ['Cek dahak, masuk fase lanjutan', addDays(mulai, INTENSIVE_DAYS - 1), `hari ke-${INTENSIVE_DAYS}`],
+    ['Cek dahak bulan ke-5', addDays(mulai, 149), 'hari ke-150'],
+    ['Selesai pengobatan', addDays(mulai, TOTAL_DAYS - 1), `hari ke-${TOTAL_DAYS}`],
+  ].filter(([, d], i) => i === 0 || d >= TODAY)
 
   const simpan = async (e) => {
     e.preventDefault()
@@ -100,7 +116,7 @@ export default function Daftar({ sumber, onSubmit }) {
     try {
       await onSubmit(data)
     } catch (err) {
-      setGalatServer(err.message)
+      setGalatServer(err)
       setKirim(false)
     }
   }
@@ -112,13 +128,17 @@ export default function Daftar({ sumber, onSubmit }) {
           <p className="st-date">Pasien baru · {fmtWithDay(TODAY)}</p>
           <h1>Daftarkan pasien</h1>
         </div>
-        <button type="button" className="btn btn--sm btn--ghost" onClick={() => setF(CONTOH)}>
-          Isi data contoh
-        </button>
+        {!asli && (
+          <button type="button" className="btn btn--sm btn--ghost" onClick={() => setF(CONTOH)}>
+            Isi data contoh
+          </button>
+        )}
       </header>
       <p className="df-warn">
-        <Icon name="lock" size={16} /> Demo publik: gunakan data fiktif. NIK hanya diperiksa formatnya dan tidak disimpan, nomor HP
-        disimpan dalam bentuk tersamar.
+        <Icon name="lock" size={16} />{' '}
+        {asli
+          ? 'Masih tahap uji coba: pakai data orang yang tahu dan setuju ikut mencoba, bukan pasien sungguhan. Sesudah disimpan, muncul kode masuk untuk pasien dan PMO.'
+          : 'Demo publik: gunakan data fiktif. NIK hanya diperiksa formatnya dan tidak disimpan, nomor HP disimpan dalam bentuk tersamar.'}
       </p>
 
       <div className="df-grid">
@@ -131,9 +151,11 @@ export default function Daftar({ sumber, onSubmit }) {
               <Kolom label="Nama lengkap" galat={tampil.nama} wide>
                 <input value={f.nama} onChange={ubah('nama')} autoComplete="off" />
               </Kolom>
-              <Kolom label="NIK" galat={tampil.nik}>
-                <input value={f.nik} onChange={ubah('nik')} inputMode="numeric" maxLength={19} autoComplete="off" />
-              </Kolom>
+              {!asli && (
+                <Kolom label="NIK" galat={tampil.nik}>
+                  <input value={f.nik} onChange={ubah('nik')} inputMode="numeric" maxLength={19} autoComplete="off" />
+                </Kolom>
+              )}
               <Kolom label="Umur" galat={tampil.umur}>
                 <input value={f.umur} onChange={ubah('umur')} inputMode="numeric" maxLength={3} />
               </Kolom>
@@ -154,7 +176,7 @@ export default function Daftar({ sumber, onSubmit }) {
               <Kolom label="Desa" galat={tampil.desa}>
                 <select value={f.desa} onChange={ubah('desa')}>
                   <option value="">Pilih desa</option>
-                  {DESA.map((d) => (
+                  {desa.map((d) => (
                     <option key={d}>{d}</option>
                   ))}
                 </select>
@@ -162,7 +184,7 @@ export default function Daftar({ sumber, onSubmit }) {
               <Kolom label="RT" galat={tampil.rt}>
                 <input value={f.rt} onChange={ubah('rt')} inputMode="numeric" maxLength={3} />
               </Kolom>
-              <Kolom label="Nomor HP pasien" galat={tampil.telepon} hint="Untuk masuk aplikasi lewat kode SMS">
+              <Kolom label="Nomor HP pasien" galat={tampil.telepon} hint={asli ? 'Untuk masuk aplikasi. Kosongkan kalau pasien tidak punya HP' : 'Untuk masuk aplikasi lewat kode SMS'}>
                 <input value={f.telepon} onChange={ubah('telepon')} inputMode="tel" autoComplete="off" />
               </Kolom>
             </div>
@@ -186,6 +208,11 @@ export default function Daftar({ sumber, onSubmit }) {
               <Kolom label="Berat badan (kg)" galat={tampil.beratBadan} hint={tablet ? `KDT ${tablet} tablet per hari` : 'Menentukan jumlah tablet KDT'}>
                 <input value={f.beratBadan} onChange={ubah('beratBadan')} inputMode="numeric" maxLength={3} />
               </Kolom>
+              {asli && (
+                <Kolom label="Mulai minum obat" galat={galat.mulai} hint="Kosongkan kalau mulai hari ini">
+                  <input type="date" value={f.mulai} onChange={ubah('mulai')} max={hariIni} min={toISODate(addDays(TODAY, -179))} />
+                </Kolom>
+              )}
               <div className="fm-field">
                 <span>Tipe TBC</span>
                 <p className="fm-static">Sensitif obat (SO)</p>
@@ -218,7 +245,7 @@ export default function Daftar({ sumber, onSubmit }) {
                     ))}
                   </select>
                 </Kolom>
-                <Kolom label="Nomor HP PMO" galat={tampil.pmoTelepon} hint="Opsional">
+                <Kolom label="Nomor HP PMO" galat={tampil.pmoTelepon} hint={asli ? 'Supaya PMO bisa masuk aplikasi. Boleh sama dengan nomor pasien' : 'Opsional'}>
                   <input value={f.pmoTelepon} onChange={ubah('pmoTelepon')} inputMode="tel" autoComplete="off" />
                 </Kolom>
               </div>
@@ -248,7 +275,7 @@ export default function Daftar({ sumber, onSubmit }) {
 
           {galatServer && (
             <p className="fm-error df-server" role="alert">
-              {galatServer}
+              {galatServer.message}
             </p>
           )}
           <div className="df-actions">
@@ -264,7 +291,7 @@ export default function Daftar({ sumber, onSubmit }) {
         <aside className="df-sum" aria-label="Ringkasan">
           <p className="df-sum__k">Nomor register</p>
           <p className="df-sum__v">Dibuat otomatis saat disimpan</p>
-          {sumber !== 'd1' && <p className="df-sum__note">Database tidak terhubung: pasien hanya disimpan di browser ini.</p>}
+          {sumber === 'lokal' && <p className="df-sum__note">Database tidak terhubung: pasien hanya disimpan di browser ini.</p>}
 
           <p className="df-sum__k">Paduan obat</p>
           <p className="df-sum__v">

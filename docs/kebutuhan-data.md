@@ -75,7 +75,7 @@ Semua aturan diperiksa di formulir **dan** di server, dengan kode yang sama
 
 Data kesehatan termasuk data pribadi yang bersifat spesifik menurut UU No. 27 Tahun 2022, jadi perlakuannya lebih ketat.
 
-| Data | Siapa yang boleh melihat | Di prototipe |
+| Data | Siapa yang boleh melihat | Di demo |
 | --- | --- | --- |
 | Nama, umur, desa | Petugas, dokter, kader yang ditugaskan | Semua nama fiktif |
 | Nomor HP | Petugas | Disimpan tersamar (`0812-••••-7890`) |
@@ -83,6 +83,9 @@ Data kesehatan termasuk data pribadi yang bersifat spesifik menurut UU No. 27 Ta
 | Video | Petugas yang memverifikasi, lalu dihapus | Tidak ada video sungguhan |
 | Keluhan, hasil dahak, keputusan dokter | Petugas, dokter, dan pasien itu sendiri | Data fiktif |
 | Kabar untuk PMO | Hanya yang perlu ditindaklanjuti PMO | Catatan internal petugas tidak diteruskan |
+
+Di [sistem asli](sistem-asli.md#siapa-bisa-apa), pembatasan ini diperiksa server untuk setiap permintaan, nomor HP disimpan
+utuh karena dipakai untuk masuk, video dihapus begitu diputuskan atau setelah 7 hari, dan setiap pemutaran video dicatat.
 
 ## 6. Pemetaan ke standar (usulan)
 

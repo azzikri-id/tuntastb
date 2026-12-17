@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
-import { TIER_LABEL, TODAY, TOTAL_DAYS, adherence, fmtLong, initials, jamLokal, waktuPeristiwa } from '../data/patients'
+import { TIER_LABEL, TODAY, TOTAL_DAYS, adherence, fmtLong, initials, waktuPeristiwa, waktuSingkat } from '../data/patients'
 import { BULAN_DAHAK, KEPUTUSAN_DOKTER, namaKeluhan } from '../data/peristiwa'
 import { tabletKdt } from '../data/aturan'
+import { ORANG, pencatat, waktuHari } from '../data/orang'
 
 const ICON = { lanjut: 'pill', henti_sementara: 'x', periksa_lab: 'flask', rujuk_rs: 'house' }
 const SUMBER = {
@@ -13,7 +14,10 @@ const SUMBER = {
 }
 
 function alasan(p) {
-  if (p.rujukan.sumber === 'keluhan') return `Pasien melapor ${namaKeluhan(p.keluhan.gejala).toLowerCase()} sejak ${p.keluhan.sejak.toLowerCase()}.`
+  if (p.rujukan.sumber === 'keluhan') {
+    const k = p.events.findLast((e) => e.jenis === 'keluhan' && e.tingkat === 'berat')
+    return `Pasien melapor ${namaKeluhan(k.gejala).toLowerCase()} sejak ${k.sejak.toLowerCase()}.`
+  }
   if (p.rujukan.sumber === 'dahak') return `Dahak ${BULAN_DAHAK[p.dahak.findLast((d) => d.hasil === 'positif').bulan]} masih positif.`
   return p.rujukan.catatan ? `${p.rujukan.catatan.replace(/\.$/, '')}.` : `${p.reasons[0].text}.`
 }
@@ -25,12 +29,12 @@ function Surat({ p }) {
     <article className="dr-surat" aria-label={`Surat rujukan ${p.name}`}>
       <header>
         <div>
-          <b>Puskesmas Sukamaju</b>
+          <b>{ORANG.puskesmas.nama}</b>
           <span>Program Pengendalian TBC</span>
         </div>
         <span>{waktuPeristiwa(rujukan)}</span>
       </header>
-      <p>Kepada dr. Hana, Poli TB</p>
+      <p>Kepada {ORANG.dokter.panggil}, Poli TB</p>
       <p>
         Mohon penilaian untuk <b>{p.name}</b>, {p.age} tahun, {p.sex === 'L' ? 'laki-laki' : 'perempuan'}, pengobatan hari ke-{p.day} dari {TOTAL_DAYS} (fase{' '}
         {p.phase}).
@@ -62,12 +66,14 @@ function Surat({ p }) {
       </p>
       <footer>
         <span>Hormat kami,</span>
-        <b>Ns. Rina Kartika</b>
+        <b>{ORANG.petugas.nama}</b>
       </footer>
       {rujukan.selesai && (
         <div className="dr-cap">
           <b>Diputuskan</b>
-          <span>dr. Hana · {jamLokal(dokter.at)}</span>
+          <span>
+            {pencatat(dokter, 'dokter')} · {waktuSingkat(dokter)}
+          </span>
         </div>
       )}
     </article>
@@ -78,9 +84,10 @@ function Putusan({ p, onPutus }) {
   const [pilih, setPilih] = useState(null)
   const [catatan, setCatatan] = useState('')
   const [sibuk, setSibuk] = useState(false)
+  const [ubah, setUbah] = useState(false)
   const { dokter, rujukan } = p
 
-  if (rujukan.selesai)
+  if (rujukan.selesai && !ubah)
     return (
       <section className="dr-putusan is-selesai">
         <h2>{KEPUTUSAN_DOKTER[dokter.keputusan].label}</h2>
@@ -88,12 +95,15 @@ function Putusan({ p, onPutus }) {
         <p className="dr-putusan__hp">
           <Icon name="phone" size={16} /> Yang dibaca pasien: {KEPUTUSAN_DOKTER[dokter.keputusan].pasien}
         </p>
+        <button className="btn btn--sm btn--ghost" onClick={() => setUbah(true)}>
+          {dokter.keputusan === 'henti_sementara' ? 'Izinkan minum obat lagi, atau ubah keputusan' : 'Ubah keputusan'}
+        </button>
       </section>
     )
 
   const kirim = async () => {
     setSibuk(true)
-    await onPutus(p.id, { keputusan: pilih, catatan })
+    if (await onPutus(p.id, { keputusan: pilih, catatan })) setUbah(false)
     setSibuk(false)
   }
   return (
@@ -141,7 +151,10 @@ export default function Dokter({ rujukan, dipilih, onPutus }) {
       <p className="st-date">{fmtLong(TODAY)} · Poli TB</p>
       <h1 className="kh-title">
         {menunggu ? `${menunggu} rujukan menunggu keputusan.` : 'Semua rujukan sudah diputuskan.'}
-        <span> Selamat pagi, dr. Hana.</span>
+        <span>
+          {' '}
+          Selamat {waktuHari()}, {ORANG.saya?.panggil ?? 'dr. Hana'}.
+        </span>
       </h1>
       {p ? (
         <div className="dr-main">
@@ -155,7 +168,7 @@ export default function Dokter({ rujukan, dipilih, onPutus }) {
                   <span>
                     <b>{x.name}</b>
                     <small>{SUMBER[x.rujukan.sumber]}</small>
-                    <time>{x.rujukan.selesai ? `Diputuskan ${jamLokal(x.dokter.at)}` : waktuPeristiwa(x.rujukan)}</time>
+                    <time>{x.rujukan.selesai ? `Diputuskan ${waktuSingkat(x.dokter)}` : waktuPeristiwa(x.rujukan)}</time>
                   </span>
                 </button>
               </li>
@@ -167,7 +180,7 @@ export default function Dokter({ rujukan, dipilih, onPutus }) {
           </div>
         </div>
       ) : (
-        <p className="kh-empty">Belum ada rujukan hari ini.</p>
+        <p className="kh-empty">{ORANG.nyata ? 'Belum ada rujukan. Keluhan berat, dahak positif, dan rujukan petugas muncul di sini.' : 'Belum ada rujukan hari ini.'}</p>
       )}
     </main>
   )

@@ -2,17 +2,25 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import Blister from '../components/Blister'
 import CameraScene from '../screens/CameraScene'
-import { aiCheck, TIER_LABEL } from '../data/patients'
+import { HARI_TAMPIL, TIER_LABEL, TODAY, fmtWithDay, parseDate, toISODate } from '../data/patients'
+import { ORANG, waktuHari } from '../data/orang'
 
 const pct = (v) => `${Math.round(v * 100)}%`
 
-export default function VideoReview({ patients, ids, start, onClose, onDecision }) {
+/**
+ * items: [{ kunci, pasienId, video }]. onDecision(item, diterima).
+ * Pemutar: pemutar video sungguhan milik sistem asli; kosong = ilustrasi demo.
+ */
+export default function VideoReview({ patients, items, start, onClose, onDecision, Pemutar }) {
+  const ids = items.map((x) => x.kunci)
   const [idx, setIdx] = useState(start)
   const [decisions, setDecisions] = useState({}) // id -> 'ok' | 'redo'
   const [progress, setProgress] = useState(0)
   const done = idx >= ids.length
-  const p = done ? null : patients.find((x) => x.id === ids[idx])
-  const ai = p ? (p.video ?? aiCheck(p)) : null
+  const item = done ? null : items[idx]
+  const p = item && patients.find((x) => x.id === item.pasienId)
+  const ai = item?.video
+  const lampau = Boolean(ai?.tanggal) && ai.tanggal !== toISODate(TODAY)
 
   // "putar" video: penanda waktu berjalan sekali per pasien
   useEffect(() => {
@@ -41,9 +49,9 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
 
   const decide = (ok) => {
     if (!p) return
-    const dec = { ...decisions, [p.id]: ok ? 'ok' : 'redo' }
+    const dec = { ...decisions, [item.kunci]: ok ? 'ok' : 'redo' }
     setDecisions(dec)
-    onDecision(p.id, ok)
+    onDecision(item, ok)
     setIdx(nextOpen(idx, dec))
   }
 
@@ -69,7 +77,7 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
     <div className="vr" role="dialog" aria-modal="true" aria-label="Verifikasi video minum obat">
       <header className="vr-top">
         <div>
-          <p className="vr-kicker">Verifikasi video · Senin pagi</p>
+          <p className="vr-kicker">Verifikasi video · {HARI_TAMPIL.hari(TODAY)} {waktuHari()}</p>
           <p className="vr-progress">
             {Object.keys(decisions).length} dari {ids.length} selesai
             <span>
@@ -88,16 +96,19 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
             <circle cx="26" cy="26" r="24" fill="#E8A33D" />
             <path d="M15 27l7.5 7.5L37 19" fill="none" stroke="#14201B" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
           </svg>
-          <h2>Semua video pagi ini sudah dicek.</h2>
+          <h2>Semua video {ORANG.nyata ? '' : 'pagi ini '}sudah dicek.</h2>
           <p>
-            {accepted} dosis tercatat di strip pasien dan akan terkirim ke SITB. {redo ? `${redo} pasien diminta merekam ulang.` : ''}
+            {accepted} dosis tercatat di strip pasien{ORANG.nyata ? ', dan videonya sudah dihapus' : ' dan akan terkirim ke SITB'}. {redo ? `${redo} pasien diminta merekam ulang.` : ''}
           </p>
           <button className="btn btn--kunyit" onClick={onClose}>
             Kembali ke daftar <Icon name="arrow" size={18} className="arrow" />
           </button>
         </div>
       ) : (
-        <div className="vr-main" key={p.id}>
+        <div className="vr-main" key={item.kunci}>
+          {Pemutar ? (
+            <Pemutar item={item} />
+          ) : (
           <div className="vr-player">
             <CameraScene detected={progress > 0.45} />
             <span className="vr-player__meta">
@@ -121,6 +132,7 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
               </span>
             </div>
           </div>
+          )}
 
           <aside className="vr-side">
             <div className="vr-who">
@@ -135,7 +147,7 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
             </div>
 
             <div className="vr-ai">
-              <p className="vr-ai__title">Pra-cek otomatis</p>
+              <p className="vr-ai__title">{Pemutar ? 'Kualitas rekaman, diukur di HP pasien' : 'Pra-cek otomatis'}</p>
               {ai.checks.map((c) => (
                 <div key={c.label} className={`vr-check ${c.value < 0.7 ? 'is-low' : ''}`}>
                   <span>{c.label}</span>
@@ -147,10 +159,14 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
               ))}
               {ai.flagged ? (
                 <p className="vr-ai__note vr-ai__note--warn">
-                  Tablet tidak terlihat jelas. Tonton sampai selesai sebelum menerima, atau minta pasien merekam ulang.
+                  {Pemutar ? 'Kualitas rekamannya kurang.' : 'Tablet tidak terlihat jelas.'} Tonton sampai selesai sebelum menerima, atau minta pasien merekam ulang.
                 </p>
               ) : (
-                <p className="vr-ai__note">Semua pemeriksaan di atas ambang. Keputusan akhir tetap di tangan petugas.</p>
+                <p className="vr-ai__note">
+                  {Pemutar
+                    ? 'Aplikasi tidak mengenali wajah atau obat. Pastikan sendiri orangnya benar dan obatnya ditelan.'
+                    : 'Semua pemeriksaan di atas ambang. Keputusan akhir tetap di tangan petugas.'}
+                </p>
               )}
             </div>
 
@@ -159,7 +175,7 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
                 <Icon name="check" size={18} stroke={2.6} /> Terima dosis <kbd className="kbd">Enter</kbd>
               </button>
               <button className="btn btn--ghost vr-ghost" onClick={() => decide(false)}>
-                Minta rekam ulang <kbd className="kbd">R</kbd>
+                {lampau ? 'Tidak bisa diterima' : 'Minta rekam ulang'} <kbd className="kbd">R</kbd>
               </button>
               <button className="vr-skip" onClick={() => setIdx((i) => nextOpen(i, decisions))}>
                 Lewati dulu <kbd className="kbd">→</kbd>
@@ -170,8 +186,8 @@ export default function VideoReview({ patients, ids, start, onClose, onDecision 
       )}
 
       <footer className="vr-queue" aria-label="Antrean video">
-        {ids.map((id, i) => {
-          const q = patients.find((x) => x.id === id)
+        {items.map(({ kunci: id, pasienId }, i) => {
+          const q = patients.find((x) => x.id === pasienId)
           const d = decisions[id]
           return (
             <button key={id} className={`vr-q ${i === idx ? 'is-now' : ''} ${d ? `is-${d}` : ''}`} onClick={() => setIdx(i)}>

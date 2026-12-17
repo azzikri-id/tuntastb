@@ -46,9 +46,14 @@ function TopBar() {
           </a>
         ))}
       </nav>
-      <a className="btn btn--sm" href="#/petugas">
-        Buka dasbor <Icon name="arrow" size={16} className="arrow" />
-      </a>
+      <div className="lp-bar__aksi">
+        <a className="btn btn--ghost btn--sm" href="#/masuk">
+          Coba demo
+        </a>
+        <a className="btn btn--sm" href="/app">
+          Masuk <Icon name="arrow" size={16} className="arrow" />
+        </a>
+      </div>
     </header>
   )
 }
@@ -90,7 +95,7 @@ function Hero() {
           </a>
         </div>
         <p className="lp-hero__note lp-rise" style={{ '--i': 11 }}>
-          Prototipe konsep · semua data pasien fiktif
+          Dua tombol ini membuka demo: tanpa akun, semua datanya fiktif.
         </p>
       </div>
 
@@ -598,8 +603,8 @@ function Finale() {
       <footer className="lp-foot">
         <Logo light size={22} />
         <p>
-          Prototipe konsep untuk mata kuliah Pengembangan Aplikasi Informatika Medis. Bukan produk medis, dan semua data pasien di
-          dalamnya fiktif.
+          Proyek mata kuliah Pengembangan Aplikasi Informatika Medis. Bukan produk medis dan belum dipakai untuk pasien sungguhan.
+          Semua data di demo fiktif.
         </p>
       </footer>
     </section>

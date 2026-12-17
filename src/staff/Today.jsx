@@ -10,12 +10,17 @@ import {
   adherence,
   dayShort,
   fmtLong,
+  fmtShort,
   fmtWithDay,
   initials,
   jamLokal,
   kabarUtama,
+  parseDate,
+  toISODate,
+  waktuSingkat,
 } from '../data/patients'
 import { BULAN_DAHAK, HASIL_AKHIR, kalimatPeristiwa, syaratDahak } from '../data/peristiwa'
+import { ORANG, namaDepan, waktuHari } from '../data/orang'
 import KabarLapangan from './KabarLapangan'
 
 const TODAY_LABEL = {
@@ -24,6 +29,7 @@ const TODAY_LABEL = {
   v: 'Video menunggu dicek',
   t: 'Belum diminum',
   m: 'Terlewat',
+  '-': 'Tidak dihitung',
 }
 
 const GROUPS = [
@@ -45,8 +51,8 @@ function Row({ p, active, done, onSelect }) {
       <span className="st-row__main">
         <span className="st-row__name">
           <span className="st-row__nm">{p.name}</span>
-          {p.strip[STRIP_DAYS - 1] === 'v' && (
-            <span className="st-row__vid" title="Video hari ini menunggu verifikasi">
+          {(p.videos?.length || p.strip[STRIP_DAYS - 1] === 'v') && (
+            <span className="st-row__vid" title="Ada video menunggu verifikasi">
               <Icon name="video" size={13} />
             </span>
           )}
@@ -90,7 +96,7 @@ function KabarMasuk({ sum, onSelect }) {
                 <span>
                   <b>{p.name}</b> {kalimatPeristiwa(e)}
                 </span>
-                <time>{jamLokal(e.at)}</time>
+                <time>{waktuSingkat(e)}</time>
               </button>
             </li>
           )
@@ -171,8 +177,22 @@ function ScoreBar({ p }) {
   )
 }
 
+const KALIMAT_DOSIS = { o: 'Video diterima', p: 'Dikonfirmasi PMO', v: 'Video masuk, menunggu dicek', m: 'Dosis terlewat', h: 'Obat ditahan atas arahan puskesmas' }
+/** Sistem asli: semua catatan digabung dengan dosis 14 hari terakhir, dari yang terbaru. */
+function aktivitasAsli(p) {
+  const catatan = p.events
+    .filter((e) => e.jenis !== 'dosis')
+    .map((e) => ({ at: e.at, day: waktuSingkat(e), text: `${kalimatPeristiwa(e)}${e.oleh && e.jenis !== 'dokter' ? ` · ${e.oleh}` : ''}` }))
+  const dosis = p.strip.slice(-14).flatMap((c, i) => {
+    const tgl = addDays(TODAY, i - 13)
+    return KALIMAT_DOSIS[c] ? [{ at: `${toISODate(tgl)}T00:00`, day: i === 13 ? 'hari ini' : fmtShort(tgl), text: KALIMAT_DOSIS[c] }] : []
+  })
+  return [...catatan, ...dosis].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 14)
+}
+
 /** Catatan hari ini (jam di kiri), lalu riwayat hari-hari sebelumnya (nama hari di kiri). */
 function activity(p) {
+  if (ORANG.nyata) return aktivitasAsli(p)
   const hariIni = p.events
     .filter((e) => !e.dasar && e.jenis !== 'pengingat')
     .map((e) => ({ day: jamLokal(e.at), text: kalimatPeristiwa(e) }))
@@ -193,7 +213,7 @@ function activity(p) {
   return [...hariIni, ...out]
 }
 
-function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
+function Detail({ p, handled, onDialog, onBalas, onVideo, onBack, Panel }) {
   const today = p.strip[STRIP_DAYS - 1]
   const missed = p.strip.filter((c) => c === 'm').length
   const pmoDays = p.strip.filter((c) => c === 'p').length
@@ -202,6 +222,8 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
   const firstDay = addDays(TODAY, -(STRIP_DAYS - 1))
   const akhir = p.akhir && HASIL_AKHIR[p.akhir.hasil]
   const total = p.reasons.reduce((s, r) => s + r.pts, 0)
+  const asli = ORANG.nyata
+  const tertua = p.videos?.[0] // sistem asli: video yang paling lama menunggu
 
   return (
     <section className={`st-detail tier-${p.akhir ? 'selesai' : p.tier}`} aria-label={`Detail ${p.name}`} key={p.id}>
@@ -220,7 +242,7 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
         {akhir ? (
           <div className="st-dhead__score">
             <span className="st-dhead__akhir">{akhir.label}</span>
-            <span className="pill">ditutup {jamLokal(p.akhir.at)}</span>
+            <span className="pill">ditutup {waktuSingkat(p.akhir)}</span>
           </div>
         ) : (
           <div className="st-dhead__score">
@@ -238,12 +260,20 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
             <Icon name="note" size={16} /> Catat tindak lanjut <kbd className="kbd kbd--dark">A</kbd>
           </button>
         )}
-        <a className="btn btn--sm btn--ghost" href={`tel:${p.phone}`} onClick={(e) => e.preventDefault()}>
-          <Icon name="phone" size={16} /> {p.phone}
-        </a>
+        {(!asli || p.phone) && (
+          <a className="btn btn--sm btn--ghost" href={`tel:${p.phone}`} onClick={(e) => !asli && e.preventDefault()}>
+            <Icon name="phone" size={16} /> {p.phone}
+          </a>
+        )}
         {p.pmo ? (
           <span className="st-actions__pmo">
             PMO: <b>{p.pmo.name}</b> ({p.pmo.rel})
+            {p.pmo.phone && (
+              <>
+                {' '}
+                <a href={`tel:${p.pmo.phone}`}>{p.pmo.phone}</a>
+              </>
+            )}
           </span>
         ) : (
           <span className="st-actions__pmo st-actions__pmo--none">Belum ada PMO</span>
@@ -255,13 +285,13 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
         )}
       </div>
 
-      {today === 'v' && !akhir && (
+      {(asli ? tertua : today === 'v') && !akhir && (
         <button className="st-videobar" onClick={() => onVideo(p.id)}>
           <span className="st-videobar__icon">
             <Icon name="play" size={14} />
           </span>
           <span>
-            <b>Video hari ini sudah masuk.</b> Tonton dan verifikasi sekarang.
+            <b>{!tertua || tertua.tanggal === toISODate(TODAY) ? 'Video hari ini sudah masuk.' : `Video ${fmtWithDay(parseDate(tertua.tanggal))} belum dicek.`}</b> Tonton dan verifikasi sekarang.
           </span>
           <kbd className="kbd">V</kbd>
         </button>
@@ -275,7 +305,7 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
           <ul className="st-reasons">
             {p.reasons.map((r) => (
               <li key={r.text}>
-                <b>+{r.pts}</b>
+                <b>{r.pts ? `+${r.pts}` : '0'}</b>
                 <span>{r.text}</span>
               </li>
             ))}
@@ -324,14 +354,14 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
           <h3>Pengobatan</h3>
           <div className="st-plan__track" aria-label={`Hari ke-${p.day} dari ${TOTAL_DAYS}`}>
             <span className="st-plan__int" style={{ width: `${(INTENSIVE_DAYS / TOTAL_DAYS) * 100}%` }} />
-            <span className="st-plan__now" style={{ left: `${(p.day / TOTAL_DAYS) * 100}%` }} />
+            <span className="st-plan__now" style={{ left: `${Math.min(100, (p.day / TOTAL_DAYS) * 100)}%` }} />
           </div>
           <p className="st-plan__day">
             <b>Hari ke-{p.day}</b> dari {TOTAL_DAYS} · Fase {p.phase}
             {p.phaseLeft > 0 ? `, ${p.phaseLeft} hari lagi` : ', hari terakhir'}
           </p>
           <ul className="st-plan__list">
-            {p.day < TOTAL_DAYS && !akhir && (
+            {(p.day < TOTAL_DAYS || p.pickupLate > 0) && !akhir && (
               <li>
                 <Icon name="pill" size={16} />
                 <span>Ambil obat</span>
@@ -340,11 +370,13 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
                 </b>
               </li>
             )}
-            <li>
-              <Icon name="flask" size={16} />
-              <span>Cek dahak bulan ke-{p.sputumMonth}</span>
-              <b>{fmtWithDay(p.nextSputum)}</b>
-            </li>
+            {!akhir && !p.dahak.some((d) => d.bulan === p.sputumMonth) && (
+              <li>
+                <Icon name="flask" size={16} />
+                <span>Cek dahak bulan ke-{p.sputumMonth}</span>
+                <b>{fmtWithDay(p.nextSputum)}</b>
+              </li>
+            )}
             <li>
               <Icon name="calendar" size={16} />
               <span>Mulai pengobatan</span>
@@ -362,6 +394,11 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
           )}
           {!akhir && (
             <div className="st-plan__aksi">
+              {asli && (
+                <button className="btn btn--sm btn--ghost" onClick={() => onDialog('ambil')}>
+                  <Icon name="pill" size={15} /> Catat ambil obat
+                </button>
+              )}
               {!syaratDahak(p.day)[2] && (
                 <button className="btn btn--sm btn--ghost" onClick={() => onDialog('dahak')}>
                   <Icon name="flask" size={15} /> Catat hasil dahak
@@ -372,7 +409,16 @@ function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
               </button>
             </div>
           )}
+          {akhir && asli && (
+            <div className="st-plan__aksi">
+              <button className="btn btn--sm btn--ghost" onClick={() => onDialog('buka')}>
+                Salah menutup? Buka lagi
+              </button>
+            </div>
+          )}
         </section>
+
+        {Panel && <Panel p={p} onDialog={onDialog} />}
 
         <section className="st-card st-log">
           <h3>Aktivitas terakhir</h3>
@@ -394,9 +440,10 @@ const SUMBER = {
   memuat: ['is-wait', 'Menghubungkan database…'],
   d1: ['is-ok', 'Tersimpan di Cloudflare D1'],
   lokal: ['is-off', 'Data lokal (tanpa database)'],
+  asli: ['is-ok', 'Diperbarui otomatis'],
 }
 
-export default function Today({ sumber, sum, selected, onSelect, greenOpen, setGreenOpen, handled, pane, onBack, onDialog, onBalas, onVideo }) {
+export default function Today({ sumber, sum, selected, onSelect, greenOpen, setGreenOpen, handled, pane, onBack, onDialog, onBalas, onVideo, Panel }) {
   const red = sum.by.merah
   const pendingRed = red.filter((p) => !handled[p.id]).length
   return (
@@ -404,13 +451,13 @@ export default function Today({ sumber, sum, selected, onSelect, greenOpen, setG
       <div className="st-hello">
         <div>
           <p className="st-date">
-            {fmtLong(TODAY)} · pagi
+            {fmtLong(TODAY)} · {waktuHari()}
             <span className={`st-sync ${SUMBER[sumber][0]}`} title="Sumber data dasbor">
               {SUMBER[sumber][1]}
             </span>
           </p>
           <p className="st-summary">
-            Selamat pagi, Rina.{' '}
+            Selamat {waktuHari()}, {ORANG.nyata ? namaDepan(ORANG.saya.nama) : 'Rina'}.{' '}
             {pendingRed ? (
               <>
                 <button className="t-merah" onClick={() => onSelect(red.find((p) => !handled[p.id]).id)}>
@@ -419,7 +466,7 @@ export default function Today({ sumber, sum, selected, onSelect, greenOpen, setG
                 perlu ditelepon hari ini,{' '}
               </>
             ) : (
-              <>Semua pasien merah sudah ditindaklanjuti, </>
+              <>{red.length ? 'Semua pasien merah sudah ditindaklanjuti, ' : ORANG.nyata ? 'Tidak ada pasien merah hari ini, ' : 'Semua pasien merah sudah ditindaklanjuti, '}</>
             )}
             <button className="t-kuning" onClick={() => onVideo()}>
               {sum.videos.length} video
@@ -458,7 +505,7 @@ export default function Today({ sumber, sum, selected, onSelect, greenOpen, setG
           setGreenOpen={setGreenOpen}
           handled={handled}
         />
-        <Detail p={selected} handled={handled} onDialog={onDialog} onBalas={onBalas} onVideo={onVideo} onBack={onBack} />
+        <Detail p={selected} handled={handled} onDialog={onDialog} onBalas={onBalas} onVideo={onVideo} onBack={onBack} Panel={Panel} />
       </div>
     </main>
   )

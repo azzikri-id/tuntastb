@@ -1,4 +1,7 @@
-# Database
+# Database demo
+
+Dokumen ini untuk database demo. Sistem asli memakai database terpisah, dijelaskan di
+[sistem-asli.md](sistem-asli.md#database).
 
 TuntasTB memakai **Cloudflare D1** (SQLite terkelola). Skema ada di [`migrations/`](../migrations):
 [`0001_skema.sql`](../migrations/0001_skema.sql) untuk tabel awal,

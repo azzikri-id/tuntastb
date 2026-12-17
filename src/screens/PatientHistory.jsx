@@ -3,6 +3,7 @@ import Icon from '../components/Icon'
 import { Layar, NAV_PASIEN, NAV_PMO } from './PhoneNav'
 import { SARI } from './PatientHome'
 import { STRIP_DAYS, TOTAL_DAYS, INTENSIVE_DAYS, addDays, dayShort, fmtShort, fmtWithDay } from '../data/patients'
+import { namaPmo, sebutPasien } from '../data/orang'
 
 const LEMBAR = 28 // satu lembar blister = 28 hari
 const PATOK = [
@@ -13,23 +14,26 @@ const PATOK = [
 
 /** Riwayat 180 hari: lembar blister 28 hari yang sedang berjalan, perjalanan 6 bulan, dan catatan penting. */
 export default function PatientHistory({ p = SARI, pmo = false, onNav, interactive = false }) {
-  const hari = p.strip.slice(STRIP_DAYS - p.day) // hari ke-1 sampai hari ini
+  // hari ke-1 sampai hari ini. Sistem asli mengirim riwayat penuh; di demo Bu Sari baru hari ke-23, jadi strip 28 hari cukup
+  const hari = p.semua ?? p.strip.slice(STRIP_DAYS - p.day)
   const lalu = hari.slice(0, -1)
   const diminum = lalu.filter((c) => c === 'o' || c === 'p').length
   const terlewat = lalu.filter((c) => c === 'm').length
-  const persen = Math.round((diminum / lalu.length) * 100)
+  const ditahan = lalu.includes('h')
+  const wajib = diminum + terlewat // tanpa hari yang ditahan dokter, menunggu dicek, atau sebelum terdaftar di aplikasi
 
   const lembarKe = Math.floor((p.day - 1) / LEMBAR)
   const awalLembar = lembarKe * LEMBAR
   const isiLembar = Array.from({ length: LEMBAR }, (_, i) => hari[awalLembar + i] ?? '-')
   const tglAwal = addDays(p.startDate, awalLembar)
   const tglAkhir = addDays(tglAwal, LEMBAR - 1)
-  const jumlahLembar = Math.ceil(TOTAL_DAYS / LEMBAR)
+  const jumlahLembar = Math.max(Math.ceil(TOTAL_DAYS / LEMBAR), lembarKe + 1)
 
   const catatan = lalu
     .map((c, i) => ({ c, date: addDays(p.startDate, i) }))
     .filter((x) => x.c === 'm' || x.c === 'p')
     .reverse()
+    .slice(0, 30)
 
   return (
     <Layar
@@ -40,7 +44,7 @@ export default function PatientHistory({ p = SARI, pmo = false, onNav, interacti
       interactive={interactive}
     >
         <header className="ph-hist__top">
-          <p className="ph-title">{pmo ? 'Riwayat Ibu' : 'Riwayat minum obat'}</p>
+          <p className="ph-title">{pmo ? `Riwayat ${sebutPasien(p)}` : 'Riwayat minum obat'}</p>
           <p className="ph-hello">
             Mulai {fmtShort(p.startDate)} · hari ke-{p.day} dari {TOTAL_DAYS}
           </p>
@@ -56,7 +60,7 @@ export default function PatientHistory({ p = SARI, pmo = false, onNav, interacti
             <span>terlewat</span>
           </div>
           <div>
-            <b>{persen}%</b>
+            <b>{wajib ? `${Math.round((diminum / wajib) * 100)}%` : '–'}</b>
             <span>kepatuhan</span>
           </div>
         </section>
@@ -89,6 +93,11 @@ export default function PatientHistory({ p = SARI, pmo = false, onNav, interacti
             <li>
               <span className="bub bub--none" /> Belum
             </li>
+            {ditahan && (
+              <li>
+                <span className="bub bub--hold" /> Ditahan
+              </li>
+            )}
           </ul>
         </section>
 
@@ -96,7 +105,7 @@ export default function PatientHistory({ p = SARI, pmo = false, onNav, interacti
           <p className="ph-sec">Perjalanan {TOTAL_DAYS} hari</p>
           <div className="ph-journey__track">
             {Array.from({ length: jumlahLembar }, (_, i) => {
-              const panjang = Math.min(LEMBAR, TOTAL_DAYS - i * LEMBAR)
+              const panjang = Math.max(1, Math.min(LEMBAR, TOTAL_DAYS - i * LEMBAR))
               const isi = Math.max(0, Math.min(panjang, p.day - i * LEMBAR))
               return (
                 <span key={i} style={{ flexGrow: panjang }} className={i * LEMBAR < INTENSIVE_DAYS ? 'is-int' : ''}>
@@ -124,12 +133,13 @@ export default function PatientHistory({ p = SARI, pmo = false, onNav, interacti
 
         <section>
           <p className="ph-sec">Catatan</p>
+          {!catatan.length && <p className="ph-syarat">Belum ada dosis yang terlewat.</p>}
           <ul className="ph-notes">
             {catatan.map(({ c, date }) => (
               <li key={date.toISOString()}>
                 <span className={`bub bub--${c === 'm' ? 'miss' : 'pmo'}`} />
                 <div>
-                  <b>{c === 'm' ? 'Terlewat' : pmo ? 'Kamu yang mengonfirmasi' : 'Diawasi Mas Dimas (PMO)'}</b>
+                  <b>{c === 'm' ? 'Terlewat' : pmo ? 'Kamu yang mengonfirmasi' : `Diawasi ${namaPmo(p)} (PMO)`}</b>
                   <small>
                     {fmtWithDay(date)} · {c === 'm' ? 'tidak ada video atau konfirmasi PMO' : 'dosis diminum tanpa video'}
                   </small>

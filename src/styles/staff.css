@@ -40,6 +40,16 @@
 .st-island__logo .logo {
   font-size: 16px;
 }
+.st-island__demo {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+  font-family: var(--f-head);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sage-2);
+}
 .st-island__place {
   margin-left: 12px;
   padding: 0 12px;
@@ -2218,6 +2228,7 @@ a.kh-row:hover {
     --g: 2.1px;
   }
   .st-island__logo,
+  .st-island__demo,
   .st-island__search kbd {
     display: none;
   }
@@ -2233,5 +2244,22 @@ a.kh-row:hover {
   .st-row__name .blister {
     order: 3;
     margin: 4px 0 2px;
+  }
+}
+@media (max-width: 380px) {
+  .st-detail {
+    padding: 20px 14px 26px;
+  }
+  .st-dgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-card {
+    padding: 16px;
+  }
+}
+/* HP dan tablet tidak punya papan ketik: petunjuk tombolnya disembunyikan */
+@media (hover: none) and (pointer: coarse) {
+  .st .kbd {
+    display: none;
   }
 }

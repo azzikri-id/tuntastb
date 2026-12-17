@@ -10,3 +10,17 @@ binding = "DB"
 database_name = "tuntastb-db"
 database_id = "f1dce576-3c79-4fc2-8220-1b0cb3a5dec1"
 migrations_dir = "migrations"
+
+# ---------- sistem asli (/app) ----------
+# Database sendiri, supaya data demo dan data asli tidak pernah tercampur.
+# Rahasia LADA dan VAPID_JWK dipasang lewat "wrangler pages secret put" (lokal: .dev.vars).
+[[d1_databases]]
+binding = "DB_APP"
+database_name = "tuntastb-asli"
+database_id = "16398fa7-832b-459f-83e5-85a79deef850"
+migrations_dir = "migrations-app"
+
+# Video minum obat: terhapus sendiri sesudah 7 hari, atau begitu petugas memutuskan.
+[[kv_namespaces]]
+binding = "VIDEO"
+id = "506dfcd063e04a2188c7b034748a5052"

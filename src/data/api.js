@@ -5,6 +5,10 @@ import { PATIENTS, STRIP_DAYS, TODAY, addDays, hydrate, jamLokal, terapkan, toIS
 import { JADWAL_AWAL, faktorAwal, samarkanTelepon } from './aturan'
 import { cekPeristiwa, namaTanggapan, syaratAkhir, syaratDahak } from './peristiwa'
 
+// Sistem asli (/app) memasang kliennya sendiri di sini; tanpa itu semua fungsi di bawah melayani demo.
+let asli = null
+export const pakaiKlien = (klien) => (asli = klien)
+
 const KUNCI_SESI = 'tuntastb-sesi'
 const KUNCI_LOKAL = 'tuntastb-lokal'
 
@@ -32,6 +36,7 @@ const saluran = 'BroadcastChannel' in globalThis ? new BroadcastChannel('tuntast
 const kabari = (isi) => saluran?.postMessage(isi)
 /** Panggil fn({ pasienId, jenis }) setiap ada catatan baru dari tab lain. Mengembalikan fungsi berhenti. */
 export function dengarkan(fn) {
+  if (asli) return asli.dengarkan(fn)
   if (!saluran) return () => {}
   const on = (e) => fn(e.data)
   saluran.addEventListener('message', on)
@@ -85,6 +90,7 @@ let sumber = null // 'd1' | 'lokal', ditentukan saat pertama kali membaca
 
 /** Semua pasien, atau satu pasien kalau id diisi. Tidak pernah gagal: jatuh ke data lokal. */
 export async function muatPasien(id) {
+  if (asli) return asli.muatPasien(id)
   let list
   try {
     // `npm run dev` hanya menjalankan Vite (tanpa Functions); pakai `npm run dev:full` untuk API + D1 lokal
@@ -102,9 +108,14 @@ export async function muatPasien(id) {
     list = daftarLokal().filter((p) => !id || p.id === id)
   }
   list.sort((a, b) => b.score - a.score)
-  const handled = {}
-  for (const p of list) if (p.tanggapan) handled[p.id] = { action: namaTanggapan(p.tanggapan), time: jamLokal(p.tanggapan.at) }
-  return { sumber, pasien: list, handled }
+  return { sumber, pasien: list, handled: ditangani(list) }
+}
+
+/** Pasien yang sudah ditanggapi petugas atau dokter: id -> { action, time } */
+export function ditangani(list) {
+  const out = {}
+  for (const p of list) if (p.tanggapan) out[p.id] = { action: namaTanggapan(p.tanggapan), time: jamLokal(p.tanggapan.at) }
+  return out
 }
 
 /* ---------- menulis ---------- */
@@ -126,6 +137,7 @@ async function kirim(path, body) {
 
 /** Mencatat satu peristiwa (lihat src/data/peristiwa.js). Melempar Error dengan pesan yang bisa ditampilkan. */
 export async function catat(pasienId, jenis, data) {
+  if (asli) return asli.catat(pasienId, jenis, data)
   if (sumber === 'd1') await kirim('/api/peristiwa', { pasienId, jenis, data })
   else {
     const isi = cekPeristiwa(jenis, data)
@@ -144,7 +156,9 @@ export async function catat(pasienId, jenis, data) {
   kabari({ pasienId, jenis })
 }
 
-export async function simpanVerifikasi(pasienId, keputusan) {
+/** dosisId hanya dipakai sistem asli, yang bisa punya lebih dari satu video menunggu per pasien. */
+export async function simpanVerifikasi(pasienId, keputusan, dosisId) {
+  if (asli) return asli.simpanVerifikasi(dosisId, keputusan)
   if (sumber === 'd1') await kirim('/api/verifikasi', { pasienId, keputusan })
   else {
     const isi = bacaLokal()
@@ -158,6 +172,7 @@ export async function simpanVerifikasi(pasienId, keputusan) {
 }
 
 export async function simpanTindakLanjut(pasienId, jenis, catatan) {
+  if (asli) return asli.catat(pasienId, 'tindakan', { kode: jenis, catatan })
   if (sumber === 'd1') await kirim('/api/tindak-lanjut', { pasienId, jenis, catatan })
   else tambahLokal(pasienId, { jenis: 'tindakan', kode: jenis, catatan: catatan?.trim() ?? '' })
   kabari({ pasienId, jenis: 'tindakan', kode: jenis })
@@ -170,6 +185,7 @@ export async function aturUlangDemo() {
 }
 
 export async function daftarkanPasien(d) {
+  if (asli) return asli.daftarkanPasien(d)
   if (sumber === 'd1') {
     const r = await kirim('/api/pasien', d)
     kabari({ pasienId: r.id, jenis: 'pasien' })

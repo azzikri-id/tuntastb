@@ -34,7 +34,7 @@ export default function App() {
       '/pasien': 'Aplikasi pasien · TuntasTB',
       '/pmo': 'Aplikasi PMO · TuntasTB',
       '/kader': 'Aplikasi kader · TuntasTB',
-      '/masuk': 'Masuk · TuntasTB',
+      '/masuk': 'Coba demo · TuntasTB',
     }
     document.title = titles[route.path] ?? 'TuntasTB · Pendamping pengobatan TBC'
   }, [route.path])

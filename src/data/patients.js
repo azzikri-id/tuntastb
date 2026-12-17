@@ -1,9 +1,14 @@
-// Data demo. Semua nama dan angka di sini fiktif.
+// Data demo (semua nama dan angka fiktif), ditambah fungsi tanggal, strip, dan ringkasan yang dipakai semua layar.
 import { DESA } from './aturan.js'
 import { turunkan } from './peristiwa.js'
+import { ORANG } from './orang.js'
 
 // "Hari ini" di prototipe dibuat tetap supaya tampilan selalu sama saat dipresentasikan.
-export const TODAY = new Date(2026, 11, 14) // Senin, 14 Desember 2026
+// Sistem asli (/app) menggantinya dengan tanggal dari server setiap kali data dimuat.
+export let TODAY = new Date(2026, 11, 14) // Senin, 14 Desember 2026
+export function aturHariIni(iso) {
+  if (toISODate(TODAY) !== iso) TODAY = parseDate(iso)
+}
 export const STRIP_DAYS = 28
 export const TOTAL_DAYS = 180
 export const INTENSIVE_DAYS = 56
@@ -35,7 +40,8 @@ export const fmtWithDay = (d) => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.
  *  v  video terkirim, menunggu verifikasi petugas
  *  m  terlewat
  *  t  hari ini, belum diminum
- *  -  belum mulai pengobatan
+ *  h  obat ditahan atas arahan puskesmas (hanya di sistem asli), tidak dihitung terlewat
+ *  -  belum mulai pengobatan, atau sebelum pasien didaftarkan di aplikasi
  */
 export const STATUS = {
   o: 'Diminum · video terverifikasi',
@@ -43,6 +49,7 @@ export const STATUS = {
   v: 'Video menunggu verifikasi',
   m: 'Terlewat',
   t: 'Hari ini · belum diminum',
+  h: 'Obat ditahan · arahan puskesmas',
   '-': 'Belum mulai pengobatan',
 }
 
@@ -220,7 +227,7 @@ export function adherence(strip) {
   let due = 0
   let taken = 0
   for (const c of strip) {
-    if (c === '-' || c === 't') continue
+    if (c === '-' || c === 't' || c === 'h') continue
     due++
     if (c !== 'm') taken++
   }
@@ -383,10 +390,10 @@ const daysBetween = (a, b) => Math.round((b - a) / 86400000)
 /** Menghitung ulang strip, skor, dan status dari data dasar + peristiwa. Aman dipanggil berkali-kali. */
 export function terapkan(p) {
   const base = p.base ?? { strip: p.strip, reasons: p.reasons }
-  const kini = turunkan(base, p.events)
+  const kini = turunkan(base, p.events, ORANG.nyata ? Date.now() : null)
   const score = Math.min(100, kini.reasons.reduce((s, x) => s + x.pts, 0))
   // video dari HP pasien di demo belum punya hasil pra-cek sendiri: pakai simulasi yang sama
-  const video = kini.dosisHp?.cara === 'video' ? { ...aiCheck(p), recordedAt: jamLokal(kini.dosisHp.at) } : p.video
+  const video = !ORANG.nyata && kini.dosisHp?.cara === 'video' ? { ...aiCheck(p), recordedAt: jamLokal(kini.dosisHp.at) } : p.video
   return { ...p, ...kini, base, video, score, tier: tierOf(score), lowConfidence: Boolean(video?.flagged) }
 }
 
@@ -396,11 +403,19 @@ export function jamLokal(iso) {
   return `${pad2(d.getHours())}.${pad2(d.getMinutes())}`
 }
 /** "Hari ini" di demo dikunci, jadi semua yang baru dicatat dianggap terjadi hari ini. */
+export const iniHari = (e) => (ORANG.nyata ? toISODate(new Date(e.at)) === toISODate(TODAY) : !e.dasar)
 export function waktuPeristiwa(e) {
-  if (!e.dasar) return `Hari ini, ${jamLokal(e.at)}`
+  if (iniHari(e)) return `Hari ini, ${jamLokal(e.at)}`
   const d = new Date(e.at)
   if (toISODate(d) === toISODate(addDays(TODAY, -1))) return `Kemarin, ${jamLokal(e.at)}`
   return `${fmtWithDay(d)}, ${jamLokal(e.at)}`
+}
+
+/** Versi pendek untuk daftar: jam saja kalau hari ini, selain itu tanggalnya. */
+export function waktuSingkat(e) {
+  if (!ORANG.nyata || iniHari(e)) return jamLokal(e.at)
+  const d = new Date(e.at)
+  return toISODate(d) === toISODate(addDays(TODAY, -1)) ? 'kemarin' : fmtShort(d)
 }
 
 /** Melengkapi data mentah dari API dengan nilai turunan (hari ke-, fase, skor, tingkat risiko). */
@@ -441,6 +456,14 @@ export function aiCheck(p) {
   }
 }
 
+/**
+ * Video yang menunggu dicek. Demo: satu per pasien, video hari ini. Sistem asli: p.videos dari server,
+ * bisa lebih dari satu kalau video kemarin belum sempat dicek.
+ */
+const antreanVideo = (p) =>
+  p.videos?.map((v) => ({ kunci: String(v.id), pasienId: p.id, video: v })) ??
+  (p.strip[STRIP_DAYS - 1] === 'v' ? [{ kunci: p.id, pasienId: p.id, video: p.video ?? aiCheck(p) }] : [])
+
 const berat = (p) => p.masuk.findLast((e) => e.tingkat === 'berat')
 /** Kabar yang ditampilkan untuk seorang pasien: keluhan beratnya kalau ada, selain itu yang terbaru. */
 export const kabarUtama = (p) => berat(p) ?? p.masuk.at(-1)
@@ -453,7 +476,7 @@ export function summarize(patients) {
   return {
     by,
     aktif,
-    videos: aktif.filter((p) => p.strip[STRIP_DAYS - 1] === 'v'),
+    videos: aktif.flatMap(antreanVideo),
     rujukan: patients.filter((p) => p.rujukan),
     // keluhan berat selalu di atas, sisanya dari yang terbaru
     masuk: aktif

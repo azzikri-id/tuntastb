@@ -68,6 +68,29 @@ svg {
   white-space: nowrap;
 }
 
+/* ---------- logo ---------- */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: var(--tinta);
+  white-space: nowrap;
+}
+.logo__word b {
+  color: var(--daun);
+  font-weight: 800;
+}
+.logo--light {
+  color: var(--krem);
+}
+.logo--light .logo__word b {
+  color: var(--kunyit);
+}
+
 /* ---------- tombol ---------- */
 .btn {
   --bg: var(--daun);
