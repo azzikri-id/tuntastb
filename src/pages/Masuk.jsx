@@ -5,6 +5,7 @@ import Blister from '../components/Blister'
 
 const DEMO = [
   { href: '#/petugas', peran: 'Petugas TB', nama: 'Ns. Rina Kartika', icon: 'calendar', teks: 'Antrean risiko, verifikasi video, tindak lanjut' },
+  { href: '#/dokter', peran: 'Dokter', nama: 'dr. Hana', icon: 'stetoskop', teks: 'Memutuskan rujukan: keluhan berat dan dahak positif' },
   { href: '#/kader', peran: 'Kader', nama: 'Pak Udin', icon: 'house', teks: 'Kunjungan rumah dan kontak serumah' },
   { href: '#/pasien', peran: 'Pasien', nama: 'Bu Sari', icon: 'video', teks: 'Rekam minum obat, riwayat, keluhan' },
   { href: '#/pmo', peran: 'PMO', nama: 'Mas Dimas', icon: 'people', teks: 'Mendampingi dan mengonfirmasi dosis' },

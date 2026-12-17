@@ -3,6 +3,8 @@
 /** "Hari ini" di demo dikunci supaya data selalu konsisten (sama dengan TODAY di frontend). */
 export const HARI_INI = '2026-12-14'
 export const PETUGAS_DEMO = 'PTG-01'
+export const DOKTER_DEMO = 'PTG-02'
+export const KADER_DEMO = 'PTG-03'
 
 const SESI_RE = /^[a-z0-9-]{8,64}$/i
 
@@ -43,26 +45,45 @@ export async function bacaJSON(request, maks = 2048) {
  */
 export function bersihkanSesiLama(db) {
   if (Math.random() > 0.05) return []
-  const batas = `strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-7 days')`
-  return [
-    db.prepare(`DELETE FROM verifikasi WHERE sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
-    db.prepare(`DELETE FROM tindak_lanjut WHERE sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
-    ...hapusPasien(db, `sesi_demo IS NOT NULL AND dibuat_pada < ${batas}`),
-  ]
+  return hapusSesi(db, `sesi_demo IS NOT NULL AND dibuat_pada < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-7 days')`)
 }
 
-/** Hapus pasien yang memenuhi kondisi beserta semua data miliknya (anak dulu, baru pasien). */
-export function hapusPasien(db, kondisi, ...ikat) {
-  const pilih = `SELECT id FROM pasien WHERE ${kondisi}`
-  const anak = ['dosis_harian', 'pmo', 'faktor_risiko', 'jadwal', 'aktivitas', 'tindak_lanjut']
-  return [
-    ...anak.map((t) => db.prepare(`DELETE FROM ${t} WHERE pasien_id IN (${pilih})`).bind(...ikat)),
-    db.prepare(`DELETE FROM pasien WHERE ${kondisi}`).bind(...ikat),
-  ]
+/** Tabel yang diisi pengunjung demo. "pasien" terakhir: data turunannya ikut terhapus lewat ON DELETE CASCADE. */
+const TABEL_SESI = [
+  'verifikasi',
+  'tindak_lanjut',
+  'laporan_dosis',
+  'laporan_keluhan',
+  'kunjungan_rumah',
+  'skrining_kontak',
+  'kontak_serumah',
+  'keputusan_dokter',
+  'hasil_dahak',
+  'hasil_akhir',
+  'pesan',
+  'pengingat',
+  'pasien',
+]
+
+/** Hapus semua baris milik sesi yang memenuhi kondisi. */
+export function hapusSesi(db, kondisi, ...ikat) {
+  return TABEL_SESI.map((t) => db.prepare(`DELETE FROM ${t} WHERE ${kondisi}`).bind(...ikat))
+}
+
+/** Pasien yang boleh dilihat sesi ini, beserta jumlah catatan sesi. null kalau tidak ada. */
+export function pasienTerlihat(db, id, sesi) {
+  const hitung = TABEL_SESI.slice(0, -1).map((t) => `(SELECT count(*) FROM ${t} WHERE sesi_demo = ?2)`)
+  return db
+    .prepare(
+      `SELECT id, tanggal_mulai, hasil_tes, ${hitung.join(' + ')} AS jumlah
+       FROM pasien WHERE id = ?1 AND (sesi_demo IS NULL OR sesi_demo = ?2)`,
+    )
+    .bind(id, sesi)
+    .first()
 }
 
 /** Batas data per sesi demo. */
-export const MAKS_TINDAKAN_PER_SESI = 300
+export const MAKS_PERISTIWA_PER_SESI = 500
 export const MAKS_PASIEN_PER_SESI = 20
 
 export function tambahHari(iso, n) {
@@ -70,3 +91,4 @@ export function tambahHari(iso, n) {
   const t = new Date(Date.UTC(y, m - 1, d + n))
   return t.toISOString().slice(0, 10)
 }
+export const selisihHari = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)

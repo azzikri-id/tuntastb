@@ -4,6 +4,16 @@
 
 DELETE FROM verifikasi;
 DELETE FROM tindak_lanjut;
+DELETE FROM laporan_dosis;
+DELETE FROM laporan_keluhan;
+DELETE FROM kunjungan_rumah;
+DELETE FROM skrining_kontak;
+DELETE FROM kontak_serumah;
+DELETE FROM keputusan_dokter;
+DELETE FROM hasil_dahak;
+DELETE FROM hasil_akhir;
+DELETE FROM pesan;
+DELETE FROM pengingat;
 DELETE FROM video_dosis;
 DELETE FROM dosis_harian;
 DELETE FROM faktor_risiko;
@@ -21,54 +31,54 @@ INSERT INTO petugas (id, puskesmas_id, nama, peran) VALUES
   ('PTG-02', 'SKM', 'dr. Hana', 'dokter'),
   ('PTG-03', 'SKM', 'Pak Udin', 'kader');
 
-INSERT INTO pasien (id, puskesmas_id, nama, umur, jenis_kelamin, desa, rt, telepon, tipe_tb, tanggal_mulai) VALUES
-  ('TB-SKM-0108', 'SKM', 'Rudi Hartono', 41, 'L', 'Sukamaju', '03', '0812-••••-1000', 'SO', '2026-10-29'),
-  ('TB-SKM-0115', 'SKM', 'Siti Aminah', 34, 'P', 'Cibeureum', '07', '0813-••••-8919', 'SO', '2026-08-25'),
-  ('TB-SKM-0122', 'SKM', 'Yohanes Bria', 58, 'L', 'Margahayu', '02', '0814-••••-7838', 'SO', '2026-11-26'),
-  ('TB-SKM-0129', 'SKM', 'Ahmad Fauzi', 29, 'L', 'Sukasari', '05', '0815-••••-6757', 'SO', '2026-10-25'),
-  ('TB-SKM-0136', 'SKM', 'Dewi Lestari', 45, 'P', 'Cipadung', '01', '0816-••••-5676', 'SO', '2026-09-18'),
-  ('TB-SKM-0143', 'SKM', 'Bambang Susilo', 63, 'L', 'Sukamaju', '09', '0817-••••-4595', 'SO', '2026-07-28'),
-  ('TB-SKM-0150', 'SKM', 'Fitri Handayani', 22, 'P', 'Mekarwangi', '04', '0818-••••-3514', 'SO', '2026-12-06'),
-  ('TB-SKM-0157', 'SKM', 'Markus Lede', 37, 'L', 'Margahayu', '06', '0812-••••-2433', 'SO', '2026-10-11'),
-  ('TB-SKM-0164', 'SKM', 'Rahmat Hidayat', 50, 'L', 'Cibeureum', '02', '0813-••••-1352', 'SO', '2026-08-17'),
-  ('TB-SKM-0171', 'SKM', 'Lilis Suryani', 31, 'P', 'Sukasari', '08', '0814-••••-9271', 'SO', '2026-11-15'),
-  ('TB-SKM-0388', 'SKM', 'Arif Rahman', 21, 'L', 'Sukamaju', '04', '0817-••••-2760', 'SO', '2026-08-02'),
-  ('TB-SKM-0234', 'SKM', 'Hendra Gunawan', 50, 'L', 'Margahayu', '09', '0816-••••-8542', 'SO', '2026-09-17'),
-  ('TB-SKM-0332', 'SKM', 'Yusuf Maulana', 35, 'L', 'Cipadung', '05', '0816-••••-2408', 'SO', '2026-09-05'),
-  ('TB-SKM-0199', 'SKM', 'Wayan Sudarma', 19, 'L', 'Sukasari', '04', '0818-••••-4947', 'SO', '2026-10-14'),
-  ('TB-SKM-0325', 'SKM', 'Mega Puspita', 44, 'P', 'Sukasari', '04', '0815-••••-3489', 'SO', '2026-12-02'),
-  ('TB-SKM-0290', 'SKM', 'Rizky Ramadhan', 61, 'L', 'Cipadung', '08', '0817-••••-8894', 'SO', '2026-06-24'),
-  ('TB-SKM-0178', 'SKM', 'Sari Wulandari', 38, 'P', 'Sukamaju', '01', '0815-••••-8190', 'SO', '2026-11-22'),
-  ('TB-SKM-0248', 'SKM', 'Made Ayu Lestari', 27, 'P', 'Cipadung', '02', '0818-••••-6380', 'SO', '2026-06-29'),
-  ('TB-SKM-0192', 'SKM', 'Maria Ngongo', 29, 'P', 'Margahayu', '03', '0817-••••-6028', 'SO', '2026-11-12'),
-  ('TB-SKM-0213', 'SKM', 'Joko Santoso', 40, 'L', 'Mekarwangi', '06', '0813-••••-2785', 'SO', '2026-11-09'),
-  ('TB-SKM-0430', 'SKM', 'Samuel Pah', 53, 'L', 'Sukamaju', '01', '0816-••••-5274', 'SO', '2026-10-03'),
-  ('TB-SKM-0185', 'SKM', 'Agus Prasetyo', 39, 'L', 'Cibeureum', '02', '0816-••••-7109', 'SO', '2026-07-20'),
-  ('TB-SKM-0262', 'SKM', 'Nyoman Sukarta', 40, 'L', 'Sukamaju', '04', '0813-••••-4218', 'SO', '2026-07-13'),
-  ('TB-SKM-0367', 'SKM', 'Wulan Septiani', 50, 'P', 'Sukasari', '01', '0814-••••-6003', 'SO', '2026-11-28'),
-  ('TB-SKM-0395', 'SKM', 'Gede Wirawan', 28, 'L', 'Cibeureum', '05', '0818-••••-1679', 'SO', '2026-11-18'),
-  ('TB-SKM-0311', 'SKM', 'Ani Rohani', 50, 'P', 'Cibeureum', '02', '0813-••••-5651', 'SO', '2026-10-14'),
-  ('TB-SKM-0269', 'SKM', 'Ratna Sari', 30, 'P', 'Cibeureum', '05', '0814-••••-3137', 'SO', '2026-12-08'),
-  ('TB-SKM-0283', 'SKM', 'Intan Permata', 64, 'P', 'Sukasari', '07', '0816-••••-9975', 'SO', '2026-12-01'),
-  ('TB-SKM-0409', 'SKM', 'Hasan Basri', 40, 'L', 'Sukasari', '07', '0813-••••-8517', 'SO', '2026-09-30'),
-  ('TB-SKM-0360', 'SKM', 'Petrus Tefa', 44, 'L', 'Margahayu', '09', '0813-••••-7084', 'SO', '2026-11-19'),
-  ('TB-SKM-0255', 'SKM', 'Teguh Wibowo', 50, 'L', 'Mekarwangi', '03', '0812-••••-5299', 'SO', '2026-08-19'),
-  ('TB-SKM-0276', 'SKM', 'Fajar Nugroho', 68, 'L', 'Margahayu', '06', '0815-••••-2056', 'SO', '2026-07-04'),
-  ('TB-SKM-0339', 'SKM', 'Sri Wahyuni', 59, 'P', 'Mekarwangi', '06', '0817-••••-1327', 'SO', '2026-06-23'),
-  ('TB-SKM-0353', 'SKM', 'Desi Ratnasari', 53, 'P', 'Cibeureum', '08', '0812-••••-8165', 'SO', '2026-08-01'),
-  ('TB-SKM-0381', 'SKM', 'Nita Anggraini', 27, 'P', 'Mekarwangi', '03', '0816-••••-3841', 'SO', '2026-08-29'),
-  ('TB-SKM-0220', 'SKM', 'Andi Saputra', 19, 'L', 'Sukamaju', '07', '0814-••••-1704', 'SO', '2026-06-23'),
-  ('TB-SKM-0241', 'SKM', 'Yuliana Kase', 45, 'P', 'Sukasari', '01', '0817-••••-7461', 'SO', '2026-08-21'),
-  ('TB-SKM-0304', 'SKM', 'Slamet Riyadi', 64, 'L', 'Sukamaju', '01', '0812-••••-6732', 'SO', '2026-10-15'),
-  ('TB-SKM-0346', 'SKM', 'Ilham Akbar', 53, 'L', 'Sukamaju', '07', '0818-••••-9246', 'SO', '2026-08-09'),
-  ('TB-SKM-0374', 'SKM', 'Budi Santoso', 38, 'L', 'Cipadung', '02', '0815-••••-4922', 'SO', '2026-09-08'),
-  ('TB-SKM-0318', 'SKM', 'Dedi Kurniawan', 62, 'L', 'Margahayu', '03', '0814-••••-4570', 'SO', '2026-11-22'),
-  ('TB-SKM-0297', 'SKM', 'Kristina Manek', 65, 'P', 'Mekarwangi', '09', '0818-••••-7813', 'SO', '2026-09-16'),
-  ('TB-SKM-0402', 'SKM', 'Siska Amelia', 67, 'P', 'Margahayu', '06', '0812-••••-9598', 'SO', '2026-09-20'),
-  ('TB-SKM-0227', 'SKM', 'Rina Marlina', 25, 'P', 'Cibeureum', '08', '0815-••••-9623', 'SO', '2026-07-11'),
-  ('TB-SKM-0416', 'SKM', 'Eka Prasetya', 45, 'L', 'Cipadung', '08', '0814-••••-7436', 'SO', '2026-07-08'),
-  ('TB-SKM-0206', 'SKM', 'Nur Hidayah', 56, 'P', 'Cipadung', '05', '0812-••••-3866', 'SO', '2026-07-28'),
-  ('TB-SKM-0423', 'SKM', 'Oktaviani Lubis', 63, 'P', 'Mekarwangi', '09', '0815-••••-6355', 'SO', '2026-08-11');
+INSERT INTO pasien (id, puskesmas_id, nama, umur, jenis_kelamin, desa, rt, telepon, tipe_tb, tanggal_mulai, berat_badan) VALUES
+  ('TB-SKM-0108', 'SKM', 'Rudi Hartono', 41, 'L', 'Sukamaju', '03', '0812-••••-1000', 'SO', '2026-10-29', NULL),
+  ('TB-SKM-0115', 'SKM', 'Siti Aminah', 34, 'P', 'Cibeureum', '07', '0813-••••-8919', 'SO', '2026-08-25', NULL),
+  ('TB-SKM-0122', 'SKM', 'Yohanes Bria', 58, 'L', 'Margahayu', '02', '0814-••••-7838', 'SO', '2026-11-26', NULL),
+  ('TB-SKM-0129', 'SKM', 'Ahmad Fauzi', 29, 'L', 'Sukasari', '05', '0815-••••-6757', 'SO', '2026-10-25', NULL),
+  ('TB-SKM-0136', 'SKM', 'Dewi Lestari', 45, 'P', 'Cipadung', '01', '0816-••••-5676', 'SO', '2026-09-18', NULL),
+  ('TB-SKM-0143', 'SKM', 'Bambang Susilo', 63, 'L', 'Sukamaju', '09', '0817-••••-4595', 'SO', '2026-07-28', NULL),
+  ('TB-SKM-0150', 'SKM', 'Fitri Handayani', 22, 'P', 'Mekarwangi', '04', '0818-••••-3514', 'SO', '2026-12-06', NULL),
+  ('TB-SKM-0157', 'SKM', 'Markus Lede', 37, 'L', 'Margahayu', '06', '0812-••••-2433', 'SO', '2026-10-11', NULL),
+  ('TB-SKM-0164', 'SKM', 'Rahmat Hidayat', 50, 'L', 'Cibeureum', '02', '0813-••••-1352', 'SO', '2026-08-17', NULL),
+  ('TB-SKM-0171', 'SKM', 'Lilis Suryani', 31, 'P', 'Sukasari', '08', '0814-••••-9271', 'SO', '2026-11-15', NULL),
+  ('TB-SKM-0388', 'SKM', 'Arif Rahman', 21, 'L', 'Sukamaju', '04', '0817-••••-2760', 'SO', '2026-08-02', NULL),
+  ('TB-SKM-0234', 'SKM', 'Hendra Gunawan', 50, 'L', 'Margahayu', '09', '0816-••••-8542', 'SO', '2026-09-17', NULL),
+  ('TB-SKM-0332', 'SKM', 'Yusuf Maulana', 35, 'L', 'Cipadung', '05', '0816-••••-2408', 'SO', '2026-09-05', NULL),
+  ('TB-SKM-0199', 'SKM', 'Wayan Sudarma', 19, 'L', 'Sukasari', '04', '0818-••••-4947', 'SO', '2026-10-14', NULL),
+  ('TB-SKM-0325', 'SKM', 'Mega Puspita', 44, 'P', 'Sukasari', '04', '0815-••••-3489', 'SO', '2026-12-02', NULL),
+  ('TB-SKM-0290', 'SKM', 'Rizky Ramadhan', 61, 'L', 'Cipadung', '08', '0817-••••-8894', 'SO', '2026-06-24', NULL),
+  ('TB-SKM-0178', 'SKM', 'Sari Wulandari', 38, 'P', 'Sukamaju', '01', '0815-••••-8190', 'SO', '2026-11-22', 57),
+  ('TB-SKM-0248', 'SKM', 'Made Ayu Lestari', 27, 'P', 'Cipadung', '02', '0818-••••-6380', 'SO', '2026-06-29', NULL),
+  ('TB-SKM-0192', 'SKM', 'Maria Ngongo', 29, 'P', 'Margahayu', '03', '0817-••••-6028', 'SO', '2026-11-12', NULL),
+  ('TB-SKM-0213', 'SKM', 'Joko Santoso', 40, 'L', 'Mekarwangi', '06', '0813-••••-2785', 'SO', '2026-11-09', NULL),
+  ('TB-SKM-0430', 'SKM', 'Samuel Pah', 53, 'L', 'Sukamaju', '01', '0816-••••-5274', 'SO', '2026-10-03', NULL),
+  ('TB-SKM-0185', 'SKM', 'Agus Prasetyo', 39, 'L', 'Cibeureum', '02', '0816-••••-7109', 'SO', '2026-07-20', NULL),
+  ('TB-SKM-0262', 'SKM', 'Nyoman Sukarta', 40, 'L', 'Sukamaju', '04', '0813-••••-4218', 'SO', '2026-07-13', NULL),
+  ('TB-SKM-0367', 'SKM', 'Wulan Septiani', 50, 'P', 'Sukasari', '01', '0814-••••-6003', 'SO', '2026-11-28', NULL),
+  ('TB-SKM-0395', 'SKM', 'Gede Wirawan', 28, 'L', 'Cibeureum', '05', '0818-••••-1679', 'SO', '2026-11-18', NULL),
+  ('TB-SKM-0311', 'SKM', 'Ani Rohani', 50, 'P', 'Cibeureum', '02', '0813-••••-5651', 'SO', '2026-10-14', NULL),
+  ('TB-SKM-0269', 'SKM', 'Ratna Sari', 30, 'P', 'Cibeureum', '05', '0814-••••-3137', 'SO', '2026-12-08', NULL),
+  ('TB-SKM-0283', 'SKM', 'Intan Permata', 64, 'P', 'Sukasari', '07', '0816-••••-9975', 'SO', '2026-12-01', NULL),
+  ('TB-SKM-0409', 'SKM', 'Hasan Basri', 40, 'L', 'Sukasari', '07', '0813-••••-8517', 'SO', '2026-09-30', NULL),
+  ('TB-SKM-0360', 'SKM', 'Petrus Tefa', 44, 'L', 'Margahayu', '09', '0813-••••-7084', 'SO', '2026-11-19', NULL),
+  ('TB-SKM-0255', 'SKM', 'Teguh Wibowo', 50, 'L', 'Mekarwangi', '03', '0812-••••-5299', 'SO', '2026-08-19', NULL),
+  ('TB-SKM-0276', 'SKM', 'Fajar Nugroho', 68, 'L', 'Margahayu', '06', '0815-••••-2056', 'SO', '2026-07-04', NULL),
+  ('TB-SKM-0339', 'SKM', 'Sri Wahyuni', 59, 'P', 'Mekarwangi', '06', '0817-••••-1327', 'SO', '2026-06-18', NULL),
+  ('TB-SKM-0353', 'SKM', 'Desi Ratnasari', 53, 'P', 'Cibeureum', '08', '0812-••••-8165', 'SO', '2026-08-01', NULL),
+  ('TB-SKM-0381', 'SKM', 'Nita Anggraini', 27, 'P', 'Mekarwangi', '03', '0816-••••-3841', 'SO', '2026-08-29', NULL),
+  ('TB-SKM-0220', 'SKM', 'Andi Saputra', 19, 'L', 'Sukamaju', '07', '0814-••••-1704', 'SO', '2026-06-23', NULL),
+  ('TB-SKM-0241', 'SKM', 'Yuliana Kase', 45, 'P', 'Sukasari', '01', '0817-••••-7461', 'SO', '2026-08-21', NULL),
+  ('TB-SKM-0304', 'SKM', 'Slamet Riyadi', 64, 'L', 'Sukamaju', '01', '0812-••••-6732', 'SO', '2026-10-15', NULL),
+  ('TB-SKM-0346', 'SKM', 'Ilham Akbar', 53, 'L', 'Sukamaju', '07', '0818-••••-9246', 'SO', '2026-08-09', NULL),
+  ('TB-SKM-0374', 'SKM', 'Budi Santoso', 38, 'L', 'Cipadung', '02', '0815-••••-4922', 'SO', '2026-09-08', NULL),
+  ('TB-SKM-0318', 'SKM', 'Dedi Kurniawan', 62, 'L', 'Margahayu', '03', '0814-••••-4570', 'SO', '2026-11-22', NULL),
+  ('TB-SKM-0297', 'SKM', 'Kristina Manek', 65, 'P', 'Mekarwangi', '09', '0818-••••-7813', 'SO', '2026-09-16', NULL),
+  ('TB-SKM-0402', 'SKM', 'Siska Amelia', 67, 'P', 'Margahayu', '06', '0812-••••-9598', 'SO', '2026-09-20', NULL),
+  ('TB-SKM-0227', 'SKM', 'Rina Marlina', 25, 'P', 'Cibeureum', '08', '0815-••••-9623', 'SO', '2026-07-11', NULL),
+  ('TB-SKM-0416', 'SKM', 'Eka Prasetya', 45, 'L', 'Cipadung', '08', '0814-••••-7436', 'SO', '2026-07-08', NULL),
+  ('TB-SKM-0206', 'SKM', 'Nur Hidayah', 56, 'P', 'Cipadung', '05', '0812-••••-3866', 'SO', '2026-07-28', NULL),
+  ('TB-SKM-0423', 'SKM', 'Oktaviani Lubis', 63, 'P', 'Mekarwangi', '09', '0815-••••-6355', 'SO', '2026-08-11', NULL);
 
 INSERT INTO pmo (pasien_id, nama, hubungan) VALUES
   ('TB-SKM-0108', 'Wati', 'istri'),
@@ -1518,7 +1528,7 @@ INSERT INTO jadwal (pasien_id, jenis, tanggal, bulan_ke) VALUES
   ('TB-SKM-0276', 'ambil_obat', '2026-12-15', NULL),
   ('TB-SKM-0276', 'cek_dahak', '2026-12-30', 6),
   ('TB-SKM-0339', 'ambil_obat', '2026-12-18', NULL),
-  ('TB-SKM-0339', 'cek_dahak', '2026-12-19', 6),
+  ('TB-SKM-0339', 'cek_dahak', '2026-12-14', 6),
   ('TB-SKM-0353', 'ambil_obat', '2026-12-18', NULL),
   ('TB-SKM-0353', 'cek_dahak', '2026-12-28', 5),
   ('TB-SKM-0381', 'ambil_obat', '2026-12-18', NULL),
@@ -1559,3 +1569,55 @@ INSERT INTO aktivitas (pasien_id, hari, teks) VALUES
   ('TB-SKM-0122', 'Sab', 'Jadwal ambil obat terlewat'),
   ('TB-SKM-0122', 'Kam', 'Kader Pak Udin berkunjung, pasien tidak di rumah'),
   ('TB-SKM-0122', 'Rab', 'Video diverifikasi · Ns. Rina');
+
+INSERT INTO kontak_serumah (id, pasien_id, nama, hubungan, umur) VALUES
+  (1, 'TB-SKM-0108', 'Wati', 'istri', 38),
+  (2, 'TB-SKM-0108', 'Bagas', 'anak', 12),
+  (3, 'TB-SKM-0108', 'Nisa', 'anak', 4),
+  (4, 'TB-SKM-0108', 'Mbah Sumi', 'ibu', 67);
+
+INSERT INTO laporan_keluhan (pasien_id, gejala, sejak, tingkat, dibuat_pada) VALUES
+  ('TB-SKM-0115', '["ruam","gatal"]', '2–3 hari', 'berat', '2026-12-12T02:15:00.000Z'),
+  ('TB-SKM-0178', '["mual"]', 'Hari ini', 'ringan', '2026-12-13T12:40:00.000Z');
+
+INSERT INTO hasil_dahak (pasien_id, bulan_ke, hasil, dibuat_pada) VALUES
+  ('TB-SKM-0115', 2, 'negatif', '2026-10-19T03:30:00.000Z'),
+  ('TB-SKM-0136', 2, 'negatif', '2026-11-12T03:30:00.000Z'),
+  ('TB-SKM-0143', 2, 'negatif', '2026-09-21T03:30:00.000Z'),
+  ('TB-SKM-0157', 2, 'negatif', '2026-12-05T03:30:00.000Z'),
+  ('TB-SKM-0164', 2, 'negatif', '2026-10-11T03:30:00.000Z'),
+  ('TB-SKM-0388', 2, 'negatif', '2026-09-26T03:30:00.000Z'),
+  ('TB-SKM-0234', 2, 'negatif', '2026-11-11T03:30:00.000Z'),
+  ('TB-SKM-0332', 2, 'negatif', '2026-10-30T03:30:00.000Z'),
+  ('TB-SKM-0199', 2, 'negatif', '2026-12-08T03:30:00.000Z'),
+  ('TB-SKM-0290', 2, 'negatif', '2026-08-18T03:30:00.000Z'),
+  ('TB-SKM-0290', 5, 'negatif', '2026-11-20T03:30:00.000Z'),
+  ('TB-SKM-0248', 2, 'negatif', '2026-08-23T03:30:00.000Z'),
+  ('TB-SKM-0248', 5, 'negatif', '2026-11-25T03:30:00.000Z'),
+  ('TB-SKM-0430', 2, 'negatif', '2026-11-27T03:30:00.000Z'),
+  ('TB-SKM-0185', 2, 'negatif', '2026-09-13T03:30:00.000Z'),
+  ('TB-SKM-0262', 2, 'negatif', '2026-09-06T03:30:00.000Z'),
+  ('TB-SKM-0262', 5, 'negatif', '2026-12-09T03:30:00.000Z'),
+  ('TB-SKM-0311', 2, 'negatif', '2026-12-08T03:30:00.000Z'),
+  ('TB-SKM-0409', 2, 'negatif', '2026-11-24T03:30:00.000Z'),
+  ('TB-SKM-0255', 2, 'negatif', '2026-10-13T03:30:00.000Z'),
+  ('TB-SKM-0276', 2, 'negatif', '2026-08-28T03:30:00.000Z'),
+  ('TB-SKM-0276', 5, 'negatif', '2026-11-30T03:30:00.000Z'),
+  ('TB-SKM-0339', 2, 'negatif', '2026-08-12T03:30:00.000Z'),
+  ('TB-SKM-0339', 5, 'negatif', '2026-11-14T03:30:00.000Z'),
+  ('TB-SKM-0353', 2, 'negatif', '2026-09-25T03:30:00.000Z'),
+  ('TB-SKM-0381', 2, 'negatif', '2026-10-23T03:30:00.000Z'),
+  ('TB-SKM-0220', 2, 'negatif', '2026-08-17T03:30:00.000Z'),
+  ('TB-SKM-0220', 5, 'negatif', '2026-11-19T03:30:00.000Z'),
+  ('TB-SKM-0241', 2, 'negatif', '2026-10-15T03:30:00.000Z'),
+  ('TB-SKM-0304', 2, 'negatif', '2026-12-09T03:30:00.000Z'),
+  ('TB-SKM-0346', 2, 'negatif', '2026-10-03T03:30:00.000Z'),
+  ('TB-SKM-0374', 2, 'negatif', '2026-11-02T03:30:00.000Z'),
+  ('TB-SKM-0297', 2, 'negatif', '2026-11-10T03:30:00.000Z'),
+  ('TB-SKM-0402', 2, 'negatif', '2026-11-14T03:30:00.000Z'),
+  ('TB-SKM-0227', 2, 'negatif', '2026-09-04T03:30:00.000Z'),
+  ('TB-SKM-0227', 5, 'negatif', '2026-12-07T03:30:00.000Z'),
+  ('TB-SKM-0416', 2, 'negatif', '2026-09-01T03:30:00.000Z'),
+  ('TB-SKM-0416', 5, 'negatif', '2026-12-04T03:30:00.000Z'),
+  ('TB-SKM-0206', 2, 'negatif', '2026-09-21T03:30:00.000Z'),
+  ('TB-SKM-0423', 2, 'negatif', '2026-10-05T03:30:00.000Z');

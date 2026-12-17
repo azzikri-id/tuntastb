@@ -1,7 +1,30 @@
 import Logo from '../components/Logo'
 import Icon from '../components/Icon'
 
-export default function IslandNav({ view, videoCount, onSearch, onVideo }) {
+function IslandDokter({ jumlah }) {
+  return (
+    <header className="st-island-wrap">
+      <nav className="st-island" aria-label="Navigasi dokter">
+        <a href="#/" className="st-island__logo" title="Ke halaman depan">
+          <Logo size={24} light />
+        </a>
+        <span className="st-island__place">Poli TB</span>
+        <div className="st-island__tabs">
+          <a href="#/dokter" className="is-on" aria-current="page">
+            Rujukan {jumlah > 0 && <span className="st-island__count">{jumlah}</span>}
+          </a>
+          <a href="#/petugas">Dasbor petugas</a>
+        </div>
+        <a href="#/masuk" className="st-island__me" title="dr. Hana · Dokter. Klik untuk keluar.">
+          DH
+        </a>
+      </nav>
+    </header>
+  )
+}
+
+export default function IslandNav({ view, videoCount, jumlahRujukan, onSearch, onVideo }) {
+  if (view === 'dokter') return <IslandDokter jumlah={jumlahRujukan} />
   return (
     <header className="st-island-wrap">
       <nav className="st-island" aria-label="Navigasi petugas">

@@ -1,7 +1,7 @@
 {
   "name": "tuntastb",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "TuntasTB: pendamping pengobatan TB dengan video minum obat asinkron, skor risiko putus obat, dan dasbor triase puskesmas.",
   "homepage": "https://tuntastb.pages.dev",
   "repository": {
@@ -19,6 +19,7 @@
     "dev:full": "vite build && wrangler pages dev dist --port 8788",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test scripts/uji-aturan.mjs",
     "test:api": "node scripts/uji-api.mjs",
     "db:seed:build": "node scripts/buat-seed.mjs",
     "db:migrate:local": "wrangler d1 migrations apply tuntastb-db --local",

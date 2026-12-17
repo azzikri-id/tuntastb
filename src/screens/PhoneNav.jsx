@@ -4,45 +4,68 @@ export const NAV_PASIEN = [
   ['home', 'home', 'Beranda'],
   ['riwayat', 'history', 'Riwayat'],
   ['keluhan', 'note', 'Keluhan'],
-  [null, 'user', 'Akun'],
+  ['akun', 'user', 'Akun'],
 ]
 export const NAV_PMO = [
   ['pmo-home', 'home', 'Beranda'],
-  [null, 'history', 'Riwayat'],
-  [null, 'note', 'Panduan'],
-  [null, 'user', 'Akun'],
+  ['pmo-riwayat', 'history', 'Riwayat'],
+  ['pmo-panduan', 'book', 'Panduan'],
+  ['pmo-akun', 'user', 'Akun'],
 ]
 export const NAV_KADER = [
   ['kd-tasks', 'calendar', 'Tugas'],
   ['kd-contacts', 'people', 'Kontak'],
-  [null, 'history', 'Riwayat'],
-  [null, 'user', 'Akun'],
+  ['kd-riwayat', 'history', 'Riwayat'],
+  ['kd-akun', 'user', 'Akun'],
 ]
 
-/** Navigasi bawah aplikasi HP. Item tanpa id belum punya layar di prototipe, jadi tidak bisa diketuk. */
+/** Navigasi bawah aplikasi HP. Di halaman depan (interactive = false) hanya gambar. */
 export default function PhoneNav({ items, active, onNav, interactive = false }) {
   return (
     <nav className="ph-nav" aria-label="Navigasi aplikasi">
       {items.map(([id, icon, label]) => {
         const on = id === active
-        const body = (
+        const isi = (
           <>
             <Icon name={icon} size={20} />
             {label}
           </>
         )
-        if (!interactive || !id || on)
-          return (
-            <span key={label} className={on ? 'is-active' : ''} aria-current={on ? 'page' : undefined}>
-              {body}
-            </span>
-          )
-        return (
-          <button key={label} onClick={() => onNav?.(id)}>
-            {body}
+        return !interactive || on ? (
+          <span key={id} className={on ? 'is-active' : ''} aria-current={on ? 'page' : undefined}>
+            {isi}
+          </span>
+        ) : (
+          <button key={id} onClick={() => onNav?.(id)}>
+            {isi}
           </button>
         )
       })}
     </nav>
+  )
+}
+
+/** Kerangka layar dengan navigasi bawah. */
+export function Layar({ kelas = '', nav, active, onNav, interactive, children }) {
+  return (
+    <div className="ph-screen-wrap">
+      <div className={`ph-screen ${kelas}`}>{children}</div>
+      <PhoneNav items={nav} active={active} onNav={onNav} interactive={interactive} />
+    </div>
+  )
+}
+
+/** Lonceng di pojok kanan atas, dengan titik kalau ada kabar yang belum dibaca. */
+export function Lonceng({ ada, onClick, interactive }) {
+  if (!interactive)
+    return (
+      <span className="ph-iconbtn" aria-hidden="true">
+        <Icon name="bell" size={20} />
+      </span>
+    )
+  return (
+    <button className={`ph-iconbtn ${ada ? 'is-ada' : ''}`} onClick={onClick} aria-label={ada ? 'Kabar, ada yang baru' : 'Kabar'}>
+      <Icon name="bell" size={20} />
+    </button>
   )
 }

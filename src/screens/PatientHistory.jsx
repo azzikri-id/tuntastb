@@ -1,6 +1,6 @@
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
-import PhoneNav, { NAV_PASIEN } from './PhoneNav'
+import { Layar, NAV_PASIEN, NAV_PMO } from './PhoneNav'
 import { SARI } from './PatientHome'
 import { STRIP_DAYS, TOTAL_DAYS, INTENSIVE_DAYS, addDays, dayShort, fmtShort, fmtWithDay } from '../data/patients'
 
@@ -12,33 +12,37 @@ const PATOK = [
 ]
 
 /** Riwayat 180 hari: lembar blister 28 hari yang sedang berjalan, perjalanan 6 bulan, dan catatan penting. */
-export default function PatientHistory({ today = 't', onNav, interactive = false }) {
-  const hari = SARI.strip.slice(STRIP_DAYS - SARI.day) // hari ke-1 sampai hari ini
-  hari[hari.length - 1] = today
+export default function PatientHistory({ p = SARI, pmo = false, onNav, interactive = false }) {
+  const hari = p.strip.slice(STRIP_DAYS - p.day) // hari ke-1 sampai hari ini
   const lalu = hari.slice(0, -1)
   const diminum = lalu.filter((c) => c === 'o' || c === 'p').length
   const terlewat = lalu.filter((c) => c === 'm').length
   const persen = Math.round((diminum / lalu.length) * 100)
 
-  const lembarKe = Math.floor((SARI.day - 1) / LEMBAR)
+  const lembarKe = Math.floor((p.day - 1) / LEMBAR)
   const awalLembar = lembarKe * LEMBAR
   const isiLembar = Array.from({ length: LEMBAR }, (_, i) => hari[awalLembar + i] ?? '-')
-  const tglAwal = addDays(SARI.startDate, awalLembar)
+  const tglAwal = addDays(p.startDate, awalLembar)
   const tglAkhir = addDays(tglAwal, LEMBAR - 1)
   const jumlahLembar = Math.ceil(TOTAL_DAYS / LEMBAR)
 
   const catatan = lalu
-    .map((c, i) => ({ c, date: addDays(SARI.startDate, i) }))
+    .map((c, i) => ({ c, date: addDays(p.startDate, i) }))
     .filter((x) => x.c === 'm' || x.c === 'p')
     .reverse()
 
   return (
-    <div className="ph-screen-wrap">
-      <div className="ph-screen ph-hist">
+    <Layar
+      kelas="ph-hist"
+      nav={pmo ? NAV_PMO : NAV_PASIEN}
+      active={pmo ? 'pmo-riwayat' : 'riwayat'}
+      onNav={onNav}
+      interactive={interactive}
+    >
         <header className="ph-hist__top">
-          <p className="ph-title">Riwayat minum obat</p>
+          <p className="ph-title">{pmo ? 'Riwayat Ibu' : 'Riwayat minum obat'}</p>
           <p className="ph-hello">
-            Mulai {fmtShort(SARI.startDate)} · hari ke-{SARI.day} dari {TOTAL_DAYS}
+            Mulai {fmtShort(p.startDate)} · hari ke-{p.day} dari {TOTAL_DAYS}
           </p>
         </header>
 
@@ -93,7 +97,7 @@ export default function PatientHistory({ today = 't', onNav, interactive = false
           <div className="ph-journey__track">
             {Array.from({ length: jumlahLembar }, (_, i) => {
               const panjang = Math.min(LEMBAR, TOTAL_DAYS - i * LEMBAR)
-              const isi = Math.max(0, Math.min(panjang, SARI.day - i * LEMBAR))
+              const isi = Math.max(0, Math.min(panjang, p.day - i * LEMBAR))
               return (
                 <span key={i} style={{ flexGrow: panjang }} className={i * LEMBAR < INTENSIVE_DAYS ? 'is-int' : ''}>
                   <i style={{ width: `${(isi / panjang) * 100}%` }} />
@@ -112,7 +116,7 @@ export default function PatientHistory({ today = 't', onNav, interactive = false
             {PATOK.map((m) => (
               <li key={m.day}>
                 <b>Hari {m.day}</b> {m.label}, {m.sub}
-                <span>{fmtShort(addDays(SARI.startDate, m.day - 1))}</span>
+                <span>{fmtShort(addDays(p.startDate, m.day - 1))}</span>
               </li>
             ))}
           </ol>
@@ -125,7 +129,7 @@ export default function PatientHistory({ today = 't', onNav, interactive = false
               <li key={date.toISOString()}>
                 <span className={`bub bub--${c === 'm' ? 'miss' : 'pmo'}`} />
                 <div>
-                  <b>{c === 'm' ? 'Terlewat' : 'Diawasi Mas Dimas (PMO)'}</b>
+                  <b>{c === 'm' ? 'Terlewat' : pmo ? 'Kamu yang mengonfirmasi' : 'Diawasi Mas Dimas (PMO)'}</b>
                   <small>
                     {fmtWithDay(date)} · {c === 'm' ? 'tidak ada video atau konfirmasi PMO' : 'dosis diminum tanpa video'}
                   </small>
@@ -134,8 +138,6 @@ export default function PatientHistory({ today = 't', onNav, interactive = false
             ))}
           </ul>
         </section>
-      </div>
-      <PhoneNav items={NAV_PASIEN} active="riwayat" onNav={onNav} interactive={interactive} />
-    </div>
+    </Layar>
   )
 }

@@ -1,5 +1,6 @@
 // Data demo. Semua nama dan angka di sini fiktif.
 import { DESA } from './aturan.js'
+import { turunkan } from './peristiwa.js'
 
 // "Hari ini" di prototipe dibuat tetap supaya tampilan selalu sama saat dipresentasikan.
 export const TODAY = new Date(2026, 11, 14) // Senin, 14 Desember 2026
@@ -21,6 +22,7 @@ export function addDays(date, n) {
   return d
 }
 export const dayShort = (d) => HARI[d.getDay()]
+export const HARI_TAMPIL = { hari: (d) => HARI_PANJANG[d.getDay()], bulan: (d) => BULAN[d.getMonth()] }
 export const fmtShort = (d) => `${d.getDate()} ${BULAN[d.getMonth()]}`
 export const fmtLong = (d) =>
   `${HARI_PANJANG[d.getDay()]}, ${d.getDate()} ${BULAN_PANJANG[d.getMonth()]} ${d.getFullYear()}`
@@ -70,6 +72,12 @@ const RED_AND_YELLOW = [
   {
     name: 'Rudi Hartono', age: 41, sex: 'L', day: 47, desa: 'Sukamaju', rt: '03',
     pmo: { name: 'Wati', rel: 'istri' },
+    contacts: [
+      { id: 1, nama: 'Wati', hubungan: 'istri', umur: 38 },
+      { id: 2, nama: 'Bagas', hubungan: 'anak', umur: 12 },
+      { id: 3, nama: 'Nisa', hubungan: 'anak', umur: 4 },
+      { id: 4, nama: 'Mbah Sumi', hubungan: 'ibu', umur: 67 },
+    ],
     events: { 1: 'm', 2: 'm', 3: 'm', 9: 'p', 16: 'p', 22: 'm' },
     reasons: [
       [40, '3 dosis terlewat berturut-turut (Jum–Min)'],
@@ -273,6 +281,8 @@ function build() {
     let day = 6 + Math.floor(rand() * 170)
     let events = {}
     let todayCode
+    // satu pasien sampai di hari terakhir, untuk mencoba menutup pengobatan
+    if (name === 'Sri Wahyuni') day = TOTAL_DAYS
     if (name === 'Sari Wulandari') {
       // pasien di aplikasi mobile (lihat Figma: Bu Sari, hari ke-23)
       day = 23
@@ -316,6 +326,7 @@ function build() {
             name === 'Sari Wulandari'
               ? { name: 'Dimas', rel: 'anak' }
               : { name: pmoName, rel: PMO_REL[sex][j % 4] },
+          weight: name === 'Sari Wulandari' ? 57 : null, // 4 tablet KDT, sama dengan yang tampil di HP
           strip,
           score,
           reasons,
@@ -327,11 +338,36 @@ function build() {
   })
 
   return list
-    .map((p) => ({ ...p, video: p.strip[STRIP_DAYS - 1] === 'v' ? aiCheck(p) : null, handled: null }))
+    .map(({ events, ...p }) =>
+      terapkan({
+        ...p,
+        video: p.strip[STRIP_DAYS - 1] === 'v' ? aiCheck(p) : null,
+        contacts: p.contacts ?? [],
+        reminder: null,
+        weight: p.weight ?? null,
+        testBasis: null,
+        events: peristiwaDasar(p),
+      }),
+    )
     .sort((a, b) => b.score - a.score)
 }
 
-export const PATIENTS = build()
+/** Peristiwa sebelum hari ini yang sudah tercatat di data demo. */
+function peristiwaDasar(p) {
+  const out = []
+  const tambah = (tgl, jam, jenis, data) => out.push({ jenis, at: `${toISODate(tgl)}T${jam}:00.000Z`, dasar: true, ...data })
+  for (const [hari, bulan] of [
+    [INTENSIVE_DAYS, 2],
+    [150, 5],
+  ]) {
+    if (p.day > hari) tambah(addDays(p.startDate, hari - 1), '03:30', 'dahak', { bulan, hasil: 'negatif' })
+  }
+  if (p.name === 'Siti Aminah')
+    tambah(addDays(TODAY, -2), '02:15', 'keluhan', { gejala: ['ruam', 'gatal'], sejak: '2–3 hari', tingkat: 'berat' })
+  if (p.name === 'Sari Wulandari')
+    tambah(addDays(TODAY, -1), '12:40', 'keluhan', { gejala: ['mual'], sejak: 'Hari ini', tingkat: 'ringan' })
+  return out
+}
 
 /* ---------- data dari API (D1) ---------- */
 
@@ -344,27 +380,46 @@ export function toISODate(d) {
 }
 const daysBetween = (a, b) => Math.round((b - a) / 86400000)
 
+/** Menghitung ulang strip, skor, dan status dari data dasar + peristiwa. Aman dipanggil berkali-kali. */
+export function terapkan(p) {
+  const base = p.base ?? { strip: p.strip, reasons: p.reasons }
+  const kini = turunkan(base, p.events)
+  const score = Math.min(100, kini.reasons.reduce((s, x) => s + x.pts, 0))
+  // video dari HP pasien di demo belum punya hasil pra-cek sendiri: pakai simulasi yang sama
+  const video = kini.dosisHp?.cara === 'video' ? { ...aiCheck(p), recordedAt: jamLokal(kini.dosisHp.at) } : p.video
+  return { ...p, ...kini, base, video, score, tier: tierOf(score), lowConfidence: Boolean(video?.flagged) }
+}
+
+const pad2 = (n) => String(n).padStart(2, '0')
+export function jamLokal(iso) {
+  const d = new Date(iso)
+  return `${pad2(d.getHours())}.${pad2(d.getMinutes())}`
+}
+/** "Hari ini" di demo dikunci, jadi semua yang baru dicatat dianggap terjadi hari ini. */
+export function waktuPeristiwa(e) {
+  if (!e.dasar) return `Hari ini, ${jamLokal(e.at)}`
+  const d = new Date(e.at)
+  if (toISODate(d) === toISODate(addDays(TODAY, -1))) return `Kemarin, ${jamLokal(e.at)}`
+  return `${fmtWithDay(d)}, ${jamLokal(e.at)}`
+}
+
 /** Melengkapi data mentah dari API dengan nilai turunan (hari ke-, fase, skor, tingkat risiko). */
 export function hydrate(r) {
   const startDate = parseDate(r.startDate)
   const nextPickup = parseDate(r.nextPickup)
   const day = daysBetween(startDate, TODAY) + 1
-  const score = r.reasons.reduce((s, x) => s + x.pts, 0)
   const phase = day <= INTENSIVE_DAYS ? 'intensif' : 'lanjutan'
   const late = daysBetween(nextPickup, TODAY)
-  return {
+  return terapkan({
     ...r,
     startDate,
     day,
-    score,
-    tier: tierOf(score),
     phase,
     phaseLeft: phase === 'intensif' ? INTENSIVE_DAYS - day : TOTAL_DAYS - day,
     nextPickup,
     pickupLate: late > 0 ? late : 0,
     nextSputum: parseDate(r.nextSputum),
-    lowConfidence: Boolean(r.video?.flagged),
-  }
+  })
 }
 
 // Hasil pra-pemeriksaan AI (simulasi) untuk video yang menunggu verifikasi.
@@ -386,10 +441,27 @@ export function aiCheck(p) {
   }
 }
 
+const berat = (p) => p.masuk.findLast((e) => e.tingkat === 'berat')
+/** Kabar yang ditampilkan untuk seorang pasien: keluhan beratnya kalau ada, selain itu yang terbaru. */
+export const kabarUtama = (p) => berat(p) ?? p.masuk.at(-1)
+
+/** Pasien yang pengobatannya sudah ditutup (p.akhir) keluar dari antrean dan rata-rata kepatuhan. */
 export function summarize(patients) {
-  const by = { merah: [], kuning: [], hijau: [] }
-  patients.forEach((p) => by[p.tier].push(p))
-  const videos = patients.filter((p) => p.strip[STRIP_DAYS - 1] === 'v')
-  const allStrips = patients.flatMap((p) => p.strip)
-  return { by, videos, adherence: adherence(allStrips) }
+  const by = { merah: [], kuning: [], hijau: [], selesai: [] }
+  patients.forEach((p) => by[p.akhir ? 'selesai' : p.tier].push(p))
+  const aktif = patients.filter((p) => !p.akhir)
+  return {
+    by,
+    aktif,
+    videos: aktif.filter((p) => p.strip[STRIP_DAYS - 1] === 'v'),
+    rujukan: patients.filter((p) => p.rujukan),
+    // keluhan berat selalu di atas, sisanya dari yang terbaru
+    masuk: aktif
+      .filter((p) => p.masuk.length)
+      .sort((a, b) => Number(Boolean(berat(b))) - Number(Boolean(berat(a))) || b.masuk.at(-1).at.localeCompare(a.masuk.at(-1).at)),
+    siapTutup: aktif.filter((p) => p.day >= TOTAL_DAYS),
+    adherence: adherence(aktif.flatMap((p) => p.strip)),
+  }
 }
+
+export const PATIENTS = build()

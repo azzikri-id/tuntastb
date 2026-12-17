@@ -157,7 +157,7 @@ function Numbers() {
             <CountUp to={6} />
             <small> bulan</small>
           </p>
-          <p>lama minimal pengobatan TBC sensitif obat. Berhenti di tengah jalan bisa membuat kuman kebal obat.</p>
+          <p>lama standar pengobatan TBC sensitif obat. Berhenti di tengah jalan bisa membuat kuman kebal obat.</p>
           <cite>Pedoman nasional tata laksana TBC</cite>
         </div>
       </div>

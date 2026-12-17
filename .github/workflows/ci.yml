@@ -23,6 +23,9 @@ jobs:
       - name: Data demo sesuai generator
         run: npm run db:seed:build && git diff --exit-code db/seed.sql
 
+      - name: Uji aturan (skor risiko, dahak, hasil akhir)
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { PATIENTS, STRIP_DAYS, TODAY, addDays, hydrate, summarize, toISODate } from '../data/patients'
-import { ambilPasien, aturUlangDemo, daftarkanPasien, simpanTindakLanjut, simpanVerifikasi } from '../data/api'
-import { JADWAL_AWAL, faktorAwal, samarkanTelepon } from '../data/aturan'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { PATIENTS, summarize } from '../data/patients'
+import { aturUlangDemo, catat, daftarkanPasien, dengarkan, muatPasien, simpanTindakLanjut, simpanVerifikasi } from '../data/api'
+import { HASIL_AKHIR, KEPUTUSAN_DOKTER, TINDAKAN_PETUGAS } from '../data/peristiwa'
 import Daftar from './Daftar'
 import IslandNav from './IslandNav'
 import CommandPalette from './CommandPalette'
@@ -9,10 +9,17 @@ import VideoReview from './VideoReview'
 import FollowUp from './FollowUp'
 import Today from './Today'
 import Kohort from './Kohort'
+import Dokter from './Dokter'
+import { CatatDahak, TutupPengobatan } from './HasilPengobatan'
 
-const nowLabel = () => {
-  const d = new Date()
-  return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`
+// kalimat untuk catatan yang datang dari tab lain (HP pasien, kader, dokter)
+const KABAR_TAB = {
+  dosis: (n) => `${n}: dosis hari ini masuk dari HP.`,
+  keluhan: (n) => `${n} baru saja melapor keluhan.`,
+  pesan: (n) => `Pesan baru untuk ${n}.`,
+  kunjungan: (n) => `Laporan kunjungan kader untuk ${n} sudah masuk.`,
+  skrining: (n) => `Hasil pemeriksaan kontak serumah ${n} sudah masuk.`,
+  dokter: (n) => `dr. Hana sudah memberi keputusan untuk ${n}.`,
 }
 
 function isTyping(e) {
@@ -27,37 +34,55 @@ export default function StaffApp({ view, query }) {
   const [pane, setPane] = useState('list') // tampilan sempit: list | detail
   const [palette, setPalette] = useState(false)
   const [video, setVideo] = useState(null) // { ids, start }
-  const [followUp, setFollowUp] = useState(false)
+  const [dialog, setDialog] = useState(null) // null | tindak | dahak | tutup
   const [handled, setHandled] = useState({})
   const [toast, setToast] = useState(null)
   const [sumber, setSumber] = useState('memuat') // memuat | d1 | lokal
 
-  // data awal dari D1; kalau API tidak tersedia, tetap pakai data lokal yang sama
+  // data dari D1, atau dari browser kalau API tidak tersedia. Jawaban yang datang terlambat diabaikan.
+  const muatKe = useRef(0)
   const muat = useCallback(async () => {
+    const ke = ++muatKe.current
     try {
-      const { pasien, handled: h } = await ambilPasien()
-      setPatients(pasien)
-      setHandled(h)
-      setSumber('d1')
+      const r = await muatPasien()
+      if (ke === muatKe.current) {
+        setPatients(r.pasien)
+        setHandled(r.handled)
+        setSumber(r.sumber)
+      }
+      return r.pasien
     } catch {
-      setSumber('lokal')
+      setToast('Data terbaru belum bisa dimuat. Periksa sambungan internet.')
+      return null
     }
   }, [])
   useEffect(() => {
     muat()
+    return dengarkan(async ({ pasienId, jenis }) => {
+      const p = (await muat())?.find((x) => x.id === pasienId)
+      if (p && KABAR_TAB[jenis]) setToast(KABAR_TAB[jenis](p.name))
+    })
   }, [muat])
 
+  /** Simpan lalu muat ulang. Mengembalikan true kalau berhasil. */
   const simpan = useCallback(
-    (kirim) => {
-      if (sumber !== 'd1') return
-      kirim().catch(() => setToast('Perubahan belum tersimpan ke database. Coba lagi sebentar.'))
+    async (kirim, pesan) => {
+      try {
+        await kirim()
+      } catch (e) {
+        setToast(`Belum tersimpan. ${e.message}`)
+        return false
+      }
+      await muat()
+      if (pesan) setToast(pesan)
+      return true
     },
-    [sumber],
+    [muat],
   )
 
   const sum = useMemo(() => summarize(patients), [patients])
   const order = useMemo(
-    () => [...sum.by.merah, ...sum.by.kuning, ...(greenOpen ? sum.by.hijau : [])],
+    () => [...sum.by.merah, ...sum.by.kuning, ...(greenOpen ? sum.by.hijau : []), ...sum.by.selesai],
     [sum, greenOpen],
   )
   const selected = patients.find((p) => p.id === selectedId) ?? patients[0]
@@ -74,7 +99,7 @@ export default function StaffApp({ view, query }) {
 
   useEffect(() => {
     if (!toast) return
-    const id = setTimeout(() => setToast(null), 3200)
+    const id = setTimeout(() => setToast(null), 3600)
     return () => clearTimeout(id)
   }, [toast])
 
@@ -101,59 +126,33 @@ export default function StaffApp({ view, query }) {
     [sum.videos, selectedId],
   )
 
-  const setToday = (id, code) =>
-    setPatients((list) =>
-      list.map((p) => (p.id === id ? { ...p, strip: [...p.strip.slice(0, STRIP_DAYS - 1), code] } : p)),
-    )
-
-  const saveFollowUp = (id, option, note) => {
-    setHandled((h) => ({ ...h, [id]: { action: option.label, note, time: nowLabel() } }))
-    setFollowUp(false)
-    const p = patients.find((x) => x.id === id)
-    setToast(`Tindak lanjut untuk ${p.name} dicatat: ${option.label.toLowerCase()}.`)
-    simpan(() => simpanTindakLanjut(id, option.code, note))
+  const tutupDialog = () => setDialog(null)
+  const simpanDialog = async (kirim, pesan) => {
+    if (await simpan(kirim, pesan)) tutupDialog()
   }
 
   const daftarkan = async (data) => {
-    let id
-    if (sumber === 'd1') {
-      ;({ id } = await daftarkanPasien(data))
-      await muat()
-    } else {
-      const p = pasienLokal(data, patients)
-      id = p.id
-      setPatients((list) => [...list, p])
-    }
+    const { id } = await daftarkanPasien(data)
+    await muat()
     setGreenOpen(true)
     window.location.hash = `/petugas?p=${id}`
     setToast(`${data.nama.trim()} terdaftar dengan nomor ${id}. Mulai minum obat hari ini.`)
   }
 
   const resetDemo = async () => {
-    if (sumber === 'd1') {
-      try {
-        await aturUlangDemo()
-      } catch {
-        setToast('Gagal mengatur ulang demo.')
-        return
-      }
-      await muat()
-    } else {
-      setPatients(PATIENTS)
-      setHandled({})
-    }
-    setToast('Demo kembali ke kondisi awal.')
+    if (await simpan(aturUlangDemo, 'Demo kembali ke kondisi awal.')) setSelectedId(PATIENTS[0].id)
   }
 
   // pintasan papan ketik
   useEffect(() => {
+    if (view === 'dokter') return
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPalette((x) => !x)
         return
       }
-      if (palette || video || followUp || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (palette || video || dialog || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       const k = e.key.toLowerCase()
       if (k === '/') {
         e.preventDefault()
@@ -167,9 +166,9 @@ export default function StaffApp({ view, query }) {
           setSelectedId(next.id)
           document.getElementById(`row-${next.id}`)?.scrollIntoView({ block: 'nearest' })
         }
-      } else if (k === 'a' && view === 'today') {
+      } else if (k === 'a' && view === 'today' && !selected.akhir) {
         e.preventDefault()
-        setFollowUp(true)
+        setDialog('tindak')
       } else if (k === 'v') {
         e.preventDefault()
         openVideo()
@@ -179,7 +178,24 @@ export default function StaffApp({ view, query }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [palette, video, followUp, view, order, selectedId, openVideo, pane])
+  }, [palette, video, dialog, view, order, selectedId, selected, openVideo, pane])
+
+  if (view === 'dokter') {
+    const antre = sum.rujukan.filter((p) => !p.akhir)
+    return (
+      <div className="st">
+        <IslandNav view="dokter" jumlahRujukan={antre.filter((p) => !p.rujukan.selesai).length} />
+        <Dokter
+          rujukan={antre}
+          dipilih={query.p}
+          onPutus={(id, data) =>
+            simpan(() => catat(id, 'dokter', data), `Keputusan terkirim ke pasien dan Ns. Rina: ${KEPUTUSAN_DOKTER[data.keputusan].label.toLowerCase()}.`)
+          }
+        />
+        <Toast teks={toast} />
+      </div>
+    )
+  }
 
   return (
     <div className="st">
@@ -198,11 +214,12 @@ export default function StaffApp({ view, query }) {
           handled={handled}
           pane={pane}
           onBack={() => setPane('list')}
-          onFollowUp={() => setFollowUp(true)}
+          onDialog={setDialog}
+          onBalas={(id, teks) => simpan(() => catat(id, 'pesan', { dari: 'petugas', teks }), 'Balasan terkirim ke HP pasien.')}
           onVideo={openVideo}
         />
       ) : (
-        <Kohort patients={patients} sum={sum} />
+        <Kohort sum={sum} />
       )}
 
       {palette && (
@@ -225,45 +242,53 @@ export default function StaffApp({ view, query }) {
           ids={video.ids}
           start={video.start}
           onClose={() => setVideo(null)}
-          onDecision={(id, ok) => {
-            setToday(id, ok ? 'o' : 't')
-            if (!ok) setHandled((h) => ({ ...h, [id]: { action: 'Diminta rekam ulang', time: nowLabel() } }))
-            simpan(() => simpanVerifikasi(id, ok ? 'diterima' : 'rekam_ulang'))
-          }}
+          onDecision={(id, ok) => simpan(() => simpanVerifikasi(id, ok ? 'diterima' : 'rekam_ulang'))}
         />
       )}
 
-      {followUp && selected && (
-        <FollowUp patient={selected} onClose={() => setFollowUp(false)} onSave={saveFollowUp} />
+      {dialog === 'tindak' && (
+        <FollowUp
+          patient={selected}
+          onClose={tutupDialog}
+          onSave={(kode, catatan) =>
+            simpanDialog(
+              () => simpanTindakLanjut(selected.id, kode, catatan),
+              `Tindak lanjut untuk ${selected.name} dicatat: ${TINDAKAN_PETUGAS[kode].toLowerCase()}.`,
+            )
+          }
+        />
+      )}
+      {dialog === 'dahak' && (
+        <CatatDahak
+          patient={selected}
+          onClose={tutupDialog}
+          onSave={(data) =>
+            simpanDialog(
+              () => catat(selected.id, 'dahak', data),
+              data.hasil === 'positif' ? `Dahak ${selected.name} positif. Diteruskan ke dr. Hana.` : `Hasil dahak ${selected.name} dicatat: negatif.`,
+            )
+          }
+        />
+      )}
+      {dialog === 'tutup' && (
+        <TutupPengobatan
+          patient={selected}
+          onClose={tutupDialog}
+          onSave={(data) =>
+            simpanDialog(() => catat(selected.id, 'akhir', data), `Pengobatan ${selected.name} ditutup: ${HASIL_AKHIR[data.hasil].label.toLowerCase()}.`)
+          }
+        />
       )}
 
-      <div className={`st-toast ${toast ? 'is-on' : ''}`} role="status" aria-live="polite">
-        {toast}
-      </div>
+      <Toast teks={toast} />
     </div>
   )
 }
 
-/** Pasien baru tanpa database (mode lokal): dibentuk dengan aturan yang sama seperti API. */
-function pasienLokal(d, list) {
-  const nomor = Math.max(...list.map((p) => Number(p.id.slice(-4)))) + 1
-  return hydrate({
-    id: `TB-SKM-${String(nomor).padStart(4, '0')}`,
-    name: d.nama.trim(),
-    age: d.umur,
-    sex: d.jenisKelamin,
-    desa: d.desa,
-    rt: String(d.rt).padStart(2, '0'),
-    phone: samarkanTelepon(d.telepon),
-    startDate: toISODate(TODAY),
-    pmo: d.pmo ? { name: d.pmo.nama.trim(), rel: d.pmo.hubungan } : null,
-    strip: [...Array(STRIP_DAYS - 1).fill('-'), 't'],
-    reasons: faktorAwal({ adaPmo: Boolean(d.pmo), setujuVideo: d.setujuVideo }),
-    nextPickup: toISODate(addDays(TODAY, JADWAL_AWAL.ambilObat)),
-    nextSputum: toISODate(addDays(TODAY, JADWAL_AWAL.cekDahak)),
-    sputumMonth: 2,
-    log: null,
-    video: null,
-    handled: null,
-  })
+function Toast({ teks }) {
+  return (
+    <div className={`st-toast ${teks ? 'is-on' : ''}`} role="status" aria-live="polite">
+      {teks}
+    </div>
+  )
 }

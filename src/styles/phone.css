@@ -333,7 +333,7 @@
   display: grid;
   place-items: center;
   background: var(--kunyit-muda);
-  color: var(--kunyit-2);
+  color: #6f4a08;
   font-family: var(--f-head);
   font-weight: 800;
 }

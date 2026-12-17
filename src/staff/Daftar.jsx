@@ -264,7 +264,7 @@ export default function Daftar({ sumber, onSubmit }) {
         <aside className="df-sum" aria-label="Ringkasan">
           <p className="df-sum__k">Nomor register</p>
           <p className="df-sum__v">Dibuat otomatis saat disimpan</p>
-          {sumber !== 'd1' && <p className="df-sum__note">Database tidak terhubung: pasien hanya disimpan di halaman ini.</p>}
+          {sumber !== 'd1' && <p className="df-sum__note">Database tidak terhubung: pasien hanya disimpan di browser ini.</p>}
 
           <p className="df-sum__k">Paduan obat</p>
           <p className="df-sum__v">

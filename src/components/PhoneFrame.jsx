@@ -1,13 +1,14 @@
-export default function PhoneFrame({ children, dark = false, scale = 1, className = '' }) {
+export default function PhoneFrame({ children, dark = false, luring = false, jam = '07.02', scale = 1, className = '' }) {
   return (
     <div className={`phone-scale ${className}`} style={{ '--k': scale }}>
       <div className={`phone ${dark ? 'phone--dark' : ''}`}>
         <div className="phone__screen">
           <div className="phone__status" aria-hidden="true">
-            <span>07.02</span>
+            <span className="phone__jam">{jam}</span>
             <span className="phone__cam" />
             <span className="phone__icons">
-              <svg width="16" height="10" viewBox="0 0 16 10">
+              {luring && <span className="phone__luring">tanpa sinyal</span>}
+              <svg width="16" height="10" viewBox="0 0 16 10" opacity={luring ? 0.3 : 1}>
                 <rect x="0" y="6" width="3" height="4" rx="1" fill="currentColor" />
                 <rect x="4.3" y="4" width="3" height="6" rx="1" fill="currentColor" />
                 <rect x="8.6" y="2" width="3" height="8" rx="1" fill="currentColor" opacity=".35" />

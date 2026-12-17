@@ -1,6 +1,6 @@
-// GET  /api/pasien?sesi=<id>
-//   Semua pasien beserta strip 28 hari, faktor risiko, jadwal, video hari ini,
-//   dan tindakan terakhir (dasar + milik sesi demo pengunjung ini).
+// GET  /api/pasien?sesi=<sesi>[&id=<pasien>]
+//   Semua pasien (atau satu pasien) beserta strip 28 hari, faktor risiko, jadwal, video hari ini,
+//   dan semua peristiwa yang dicatat (dasar + milik sesi demo pengunjung ini).
 // POST /api/pasien  { sesi, nama, umur, jenisKelamin, desa, rt, telepon, hasilTes, beratBadan, pmo?, setujuVideo }
 //   Mendaftarkan pasien baru yang mulai minum obat hari ini.
 import {
@@ -13,17 +13,12 @@ import {
   tambahHari,
   bersihkanSesiLama,
 } from '../../server/lib.js'
+import { kueriBaca, susunPeristiwa } from '../../server/peristiwa.js'
+import { namaTanggapan, turunkan } from '../../src/data/peristiwa.js'
 import { cekPendaftaran, faktorAwal, samarkanTelepon, JADWAL_AWAL } from '../../src/data/aturan.js'
 
 const HARI_STRIP = 28
 const KODE = { terverifikasi: 'o', pmo: 'p', menunggu: 'v', terlewat: 'm', belum: 't' }
-const LABEL_TINDAKAN = {
-  telepon: 'Telepon pasien',
-  hubungi_pmo: 'Hubungi PMO',
-  tunjuk_pmo: 'Tunjuk PMO baru',
-  kunjungan_rumah: 'Jadwalkan kunjungan rumah',
-  rujuk_dokter: 'Rujuk ke dokter',
-}
 
 const kelompok = (rows) => {
   const m = new Map()
@@ -35,64 +30,56 @@ const kelompok = (rows) => {
 }
 
 export async function onRequestGet({ request, env }) {
-  const sesi = cekSesi(new URL(request.url).searchParams.get('sesi')) ?? ''
+  const url = new URL(request.url)
+  const sesi = cekSesi(url.searchParams.get('sesi')) ?? ''
+  const id = url.searchParams.get('id') // aplikasi pasien dan PMO hanya boleh mengambil satu pasien
   const awal = tambahHari(HARI_INI, -(HARI_STRIP - 1))
   const db = env.DB
 
   try {
-    const [pasien, dosis, faktor, jadwal, video, verifikasi, tindakan, aktivitas] = (
+    const hasil = (
       await db.batch([
-        db.prepare(
-          `SELECT p.*, m.nama AS pmo_nama, m.hubungan AS pmo_hubungan
-           FROM pasien p LEFT JOIN pmo m ON m.pasien_id = p.id
-           WHERE p.sesi_demo IS NULL OR p.sesi_demo = ?`,
-        ).bind(sesi),
+        db
+          .prepare(
+            `SELECT p.*, m.nama AS pmo_nama, m.hubungan AS pmo_hubungan
+             FROM pasien p LEFT JOIN pmo m ON m.pasien_id = p.id
+             WHERE (p.sesi_demo IS NULL OR p.sesi_demo = ?1) AND (?2 IS NULL OR p.id = ?2)`,
+          )
+          .bind(sesi, id),
         db.prepare(`SELECT pasien_id, tanggal, status FROM dosis_harian WHERE tanggal BETWEEN ? AND ?`).bind(awal, HARI_INI),
         db.prepare(`SELECT pasien_id, poin, alasan FROM faktor_risiko ORDER BY pasien_id, urutan`),
         db.prepare(`SELECT pasien_id, jenis, tanggal, bulan_ke FROM jadwal`),
         db.prepare(`SELECT * FROM video_dosis WHERE tanggal = ?`).bind(HARI_INI),
-        db
-          .prepare(
-            `SELECT v.pasien_id, r.keputusan, r.dibuat_pada
-             FROM verifikasi r JOIN video_dosis v ON v.id = r.video_id
-             WHERE v.tanggal = ? AND (r.sesi_demo IS NULL OR r.sesi_demo = ?)
-             ORDER BY r.id`,
-          )
-          .bind(HARI_INI, sesi),
-        db
-          .prepare(
-            `SELECT pasien_id, jenis, catatan, dibuat_pada FROM tindak_lanjut
-             WHERE sesi_demo IS NULL OR sesi_demo = ? ORDER BY id`,
-          )
-          .bind(sesi),
         db.prepare(`SELECT pasien_id, hari, teks FROM aktivitas ORDER BY id`),
+        db
+          .prepare(`SELECT * FROM kontak_serumah WHERE sesi_demo IS NULL OR sesi_demo = ? ORDER BY id`)
+          .bind(sesi),
+        db.prepare(`SELECT * FROM pengingat WHERE sesi_demo IS NULL OR sesi_demo = ? ORDER BY id`).bind(sesi),
+        ...kueriBaca(db, sesi),
       ])
     ).map((r) => r.results)
+    const [pasien, dosis, faktor, jadwal, video, aktivitas, kontak, pengingat] = hasil
+    if (id && !pasien.length) return gagal(404, 'Pasien tidak ditemukan.')
 
     const dosisPer = kelompok(dosis)
     const faktorPer = kelompok(faktor)
     const jadwalPer = kelompok(jadwal)
-    const verifPer = kelompok(verifikasi)
-    const tindakanPer = kelompok(tindakan)
     const aktivitasPer = kelompok(aktivitas)
+    const kontakPer = kelompok(kontak)
+    const peristiwaPer = susunPeristiwa(hasil.slice(8))
+    const pengingatPer = new Map(pengingat.map((r) => [r.pasien_id, { jam: r.jam, kePmo: Boolean(r.ke_pmo) }]))
     const videoPer = new Map(video.map((v) => [v.pasien_id, v]))
     const tanggal = Array.from({ length: HARI_STRIP }, (_, i) => tambahHari(awal, i))
 
     const data = pasien.map((p) => {
       const statusHari = new Map((dosisPer.get(p.id) ?? []).map((d) => [d.tanggal, d.status]))
-      const strip = tanggal.map((t) => (t < p.tanggal_mulai ? '-' : KODE[statusHari.get(t)] ?? '-'))
-
-      // keputusan petugas atas video hari ini mengubah gelembung terakhir
-      const verif = (verifPer.get(p.id) ?? []).at(-1)
-      if (verif) strip[HARI_STRIP - 1] = verif.keputusan === 'diterima' ? 'o' : 't'
-
-      // tindakan terakhir: tindak lanjut atau permintaan rekam ulang, mana yang paling baru
-      const kandidat = [
-        ...(tindakanPer.get(p.id) ?? []).map((t) => ({ action: LABEL_TINDAKAN[t.jenis], at: t.dibuat_pada })),
-        ...(verifPer.get(p.id) ?? [])
-          .filter((v) => v.keputusan === 'rekam_ulang')
-          .map((v) => ({ action: 'Diminta rekam ulang', at: v.dibuat_pada })),
-      ].sort((a, b) => a.at.localeCompare(b.at))
+      const peristiwa = peristiwaPer.get(p.id) ?? []
+      // strip, faktor risiko, dan tanggapan dihitung dengan aturan yang sama seperti di frontend
+      const base = {
+        strip: tanggal.map((t) => (t < p.tanggal_mulai ? '-' : KODE[statusHari.get(t)] ?? '-')),
+        reasons: (faktorPer.get(p.id) ?? []).map((f) => ({ pts: f.poin, text: f.alasan })),
+      }
+      const kini = turunkan(base, peristiwa)
 
       const j = jadwalPer.get(p.id) ?? []
       const ambil = j.find((x) => x.jenis === 'ambil_obat')
@@ -109,9 +96,12 @@ export async function onRequestGet({ request, env }) {
         rt: p.rt,
         phone: p.telepon,
         startDate: p.tanggal_mulai,
+        weight: p.berat_badan,
+        testBasis: p.hasil_tes,
         pmo: p.pmo_nama ? { name: p.pmo_nama, rel: p.pmo_hubungan } : null,
-        strip,
-        reasons: (faktorPer.get(p.id) ?? []).map((f) => ({ pts: f.poin, text: f.alasan })),
+        strip: kini.strip,
+        reasons: kini.reasons,
+        ...(peristiwa.length > 0 && { base }), // sebelum peristiwa dihitung, dipakai hydrate() di frontend
         nextPickup: ambil?.tanggal ?? HARI_INI,
         nextSputum: dahak?.tanggal ?? HARI_INI,
         sputumMonth: dahak?.bulan_ke ?? 2,
@@ -128,7 +118,10 @@ export async function onRequestGet({ request, env }) {
               flagged: v.ai_tablet < 0.7,
             }
           : null,
-        handled: kandidat.length ? kandidat.at(-1) : null,
+        contacts: (kontakPer.get(p.id) ?? []).map((k) => ({ id: k.id, nama: k.nama, hubungan: k.hubungan, umur: k.umur })),
+        reminder: pengingatPer.get(p.id) ?? null,
+        events: peristiwa,
+        handled: kini.tanggapan ? { action: namaTanggapan(kini.tanggapan), at: kini.tanggapan.at } : null,
       }
     })
 

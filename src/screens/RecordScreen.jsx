@@ -8,10 +8,12 @@ const LENGTH = 15
 /**
  * Layar perekaman minum obat. Waktu dipercepat (15 detik video = ±3 detik demo).
  * autoplay: berputar sendiri tanpa interaksi (dipakai di landing page).
+ * onKirim mengembalikan false kalau gagal, supaya videonya bisa dikirim ulang.
  */
-export default function RecordScreen({ autoplay = false, active = true, onClose, onSent, interactive = false }) {
+export default function RecordScreen({ autoplay = false, active = true, luring = false, onClose, onKirim, onSent, interactive = false }) {
   const [phase, setPhase] = useState(autoplay ? 'rec' : 'ready')
   const [t, setT] = useState(0)
+  const [sibuk, setSibuk] = useState(false)
 
   useEffect(() => {
     if (!active) return
@@ -37,6 +39,13 @@ export default function RecordScreen({ autoplay = false, active = true, onClose,
       return () => clearTimeout(id)
     }
   }, [phase, t, active, autoplay, onSent])
+
+  const kirim = async () => {
+    setSibuk(true)
+    const ok = await onKirim?.()
+    setSibuk(false)
+    if (ok !== false) setPhase('sent')
+  }
 
   const step = phase === 'ready' ? 1 : phase === 'rec' ? 1 : 2
   const detected = phase !== 'ready' && t >= 6
@@ -85,8 +94,8 @@ export default function RecordScreen({ autoplay = false, active = true, onClose,
               <circle cx="26" cy="26" r="24" fill="#E8A33D" />
               <path d="M15 27l7.5 7.5L37 19" fill="none" stroke="#14201B" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
             </svg>
-            <p>Terkirim</p>
-            <span>Petugas akan mengecek videomu</span>
+            <p>{luring ? 'Tersimpan di HP' : 'Terkirim'}</p>
+            <span>{luring ? 'Dikirim sendiri saat ada sinyal' : 'Petugas akan mengecek videomu'}</span>
           </div>
         )}
       </div>
@@ -121,8 +130,8 @@ export default function RecordScreen({ autoplay = false, active = true, onClose,
             >
               Ulangi
             </button>
-            <button className="ph-btn" tabIndex={tab} onClick={() => setPhase('sent')}>
-              Kirim video
+            <button className="ph-btn" tabIndex={tab} onClick={kirim} disabled={sibuk}>
+              {sibuk ? 'Mengirim…' : 'Kirim video'}
             </button>
           </div>
         )}

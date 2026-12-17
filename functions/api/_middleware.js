@@ -4,6 +4,7 @@ import { gagal } from '../../server/lib.js'
 
 const RUTE = {
   '/api/pasien': ['GET', 'POST'],
+  '/api/peristiwa': ['POST'],
   '/api/verifikasi': ['POST'],
   '/api/tindak-lanjut': ['POST'],
   '/api/demo/reset': ['POST'],

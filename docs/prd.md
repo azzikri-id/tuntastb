@@ -5,11 +5,11 @@ dan puskesmas.
 
 | | |
 | --- | --- |
-| **Status** | Prototipe v0.2, dapat dicoba di [tuntastb.pages.dev](https://tuntastb.pages.dev) |
+| **Status** | Prototipe v0.3, dapat dicoba di [tuntastb.pages.dev](https://tuntastb.pages.dev) |
 | **Pemilik** | Azzikri AS |
 | **Konteks** | Tugas akhir mata kuliah Pengembangan Aplikasi Informatika Medis |
-| **Terakhir diperbarui** | 13 Desember 2026 |
-| **Dokumen terkait** | [README](../README.md) · [Database](database.md) · [API](api.md) |
+| **Terakhir diperbarui** | 17 Desember 2026 |
+| **Dokumen terkait** | [README](../README.md) · [Proses bisnis](proses-bisnis.md) · [Kebutuhan data](kebutuhan-data.md) · [Database](database.md) · [API](api.md) · [Pengujian](pengujian.md) |
 
 Semua nama pasien, petugas, dan puskesmas di dokumen ini dan di demo adalah fiktif.
 
@@ -86,12 +86,16 @@ flowchart LR
     U1(Lihat tugas hari ini dan strip dosis)
     U2(Rekam video minum obat)
     U3(Lapor efek samping)
+    U13(Kirim pesan ke petugas)
+    U14(Atur pengingat)
     U4(Konfirmasi dosis sebagai PMO)
     U6(Verifikasi video)
     U5(Lihat antrean berdasarkan risiko)
     U7(Catat tindak lanjut)
     U8(Pantau kohort)
-    U9(Tinjau rujukan)
+    U15(Catat hasil dahak)
+    U16(Tutup pengobatan)
+    U9(Putuskan rujukan)
     U11(Daftarkan pasien dan PMO)
     U10(Kunjungan rumah)
     U12(Periksa kontak serumah)
@@ -104,12 +108,16 @@ flowchart LR
   P --- U1
   P --- U2
   P --- U3
+  P --- U13
+  P --- U14
   M --- U4
   U5 --- T
   U6 --- T
   U7 --- T
   U8 --- T
   U11 --- T
+  U15 --- T
+  U16 --- T
   U9 --- D
   U10 --- K
   U12 --- K
@@ -118,10 +126,14 @@ flowchart LR
 Dua proses berjalan otomatis di belakang layar:
 
 - **Pra-cek otomatis** dipicu setiap kali video masuk (*Rekam video*), dan hasilnya ditampilkan saat *Verifikasi video*.
-- **Hitung skor risiko** berjalan setiap kali status dosis berubah, dan menentukan urutan *Lihat antrean berdasarkan
-  risiko*. *Catat tindak lanjut* bisa berlanjut menjadi *Tinjau rujukan* (dokter) atau *Kunjungan rumah* (kader).
+- **Hitung skor risiko** berjalan setiap kali ada keluhan, hasil dahak, hasil kunjungan, atau keputusan dokter, dan
+  menentukan urutan *Lihat antrean berdasarkan risiko*. *Catat tindak lanjut* bisa berlanjut menjadi *Putuskan
+  rujukan* (dokter) atau *Kunjungan rumah* (kader).
 
 ## 6. Alur kerja
+
+Ringkasannya di bawah. Diagram per peran (termasuk keluhan, kunjungan rumah, dan penutupan pengobatan) ada di
+[proses-bisnis.md](proses-bisnis.md).
 
 ### Alur harian
 
@@ -163,21 +175,25 @@ Status menunjukkan keadaan prototipe saat ini.
 | --- | --- | --- | --- |
 | P-01 | Beranda menampilkan hari ke-berapa, fase, strip 7 hari, dan satu tugas utama hari ini | Wajib | Ada |
 | P-02 | Merekam video minum obat dengan panduan bingkai wajah | Wajib | Simulasi (tanpa kamera sungguhan) |
-| P-03 | Video tersimpan di HP saat tanpa sinyal dan terkirim otomatis | Wajib | Simulasi (hanya tampilan) |
-| P-04 | Pengingat minum obat sesuai jadwal | Wajib | Belum |
-| P-05 | Jadwal ambil obat dan cek dahak berikutnya | Wajib | Ada |
-| P-06 | Perayaan pencapaian fase (hari 56, hari 180) dan berbagi kabar ke keluarga | Sebaiknya | Ada (hari 56) |
-| P-07 | Lapor efek samping dengan pemilahan tingkat bahaya; gejala berat langsung diarahkan ke puskesmas | Wajib | Ada (laporan belum tersimpan ke database) |
+| P-03 | Video dan laporan tersimpan di HP saat tanpa sinyal dan terkirim otomatis | Wajib | Ada (sinyal diatur lewat tombol "Coba tanpa sinyal") |
+| P-04 | Pengingat minum obat sesuai jadwal, jamnya bisa diubah, bisa diteruskan ke PMO | Wajib | Ada, pengaturan tersimpan (notifikasi HP disimulasikan) |
+| P-05 | Jadwal ambil obat dan cek dahak berikutnya | Wajib | Ada, beserta jadwal sampai hari ke-180 dan permintaan ganti hari |
+| P-06 | Perayaan pencapaian fase (hari 56, hari 180) dan berbagi kabar ke keluarga | Sebaiknya | Ada |
+| P-07 | Lapor efek samping dengan pemilahan tingkat bahaya; gejala berat langsung diarahkan ke puskesmas | Wajib | Ada, tersimpan dan langsung menaikkan skor |
 | P-08 | Riwayat dosis 180 hari | Sebaiknya | Ada (lembar 28 hari dan linimasa 180 hari) |
-| P-09 | Tanya nakes (pesan ke petugas) | Nanti | Belum |
+| P-09 | Tanya nakes (pesan dua arah dengan petugas) | Sebaiknya | Ada |
 | P-10 | Masuk dengan nomor HP dan kode SMS, lalu menyetujui perekaman video | Wajib | Simulasi (kode terisi otomatis) |
+| P-11 | Kabar: arahan dokter, balasan petugas, dan permintaan rekam ulang dalam satu tempat | Sebaiknya | Ada |
+| P-12 | Panduan singkat: cara minum obat, lupa minum, mencegah penularan | Sebaiknya | Ada |
+| P-13 | Ukuran huruf bisa diperbesar | Sebaiknya | Ada |
 
 ### PMO
 
 | ID | Kebutuhan | Prioritas | Status prototipe |
 | --- | --- | --- | --- |
-| M-01 | Mengonfirmasi dosis saat pasien tidak bisa merekam video | Wajib | Ada (beranda PMO dan konfirmasi beserta alasan) |
-| M-02 | Menerima pemberitahuan bila pasien belum minum obat | Sebaiknya | Belum |
+| M-01 | Mengonfirmasi dosis saat pasien tidak bisa merekam video, beserta alasannya | Wajib | Ada, tersimpan dan terlihat di dasbor |
+| M-02 | Menerima pemberitahuan bila pasien belum minum obat, melapor gejala, atau mendapat arahan dokter | Sebaiknya | Ada di halaman Kabar (notifikasi HP disimulasikan) |
+| M-03 | Melihat riwayat dosis dan panduan tanda bahaya | Sebaiknya | Ada |
 
 ### Dasbor petugas
 
@@ -192,15 +208,20 @@ Status menunjukkan keadaan prototipe saat ini.
 | T-07 | Pencarian pasien dan perintah cepat dari papan ketik | Sebaiknya | Ada |
 | T-08 | Pendaftaran pasien baru dan penunjukan PMO; jumlah tablet KDT, jadwal, dan skor awal dihitung otomatis | Wajib | Ada, tersimpan di database |
 | T-09 | Login dan hak akses per peran | Wajib | Sebagian (halaman masuk tanpa autentikasi sungguhan) |
+| T-11 | Kabar masuk: keluhan, pesan, dan laporan kader yang belum ditanggapi, keluhan berat paling atas | Wajib | Ada, diperbarui tanpa memuat ulang halaman |
+| T-12 | Catat hasil cek dahak bulan ke-2, ke-5, dan akhir | Wajib | Ada, hanya terbuka mendekati jadwalnya |
+| T-13 | Tutup pengobatan dengan enam kategori hasil akhir, syaratnya diperiksa sistem | Wajib | Ada |
 | T-10 | Sinkronisasi ke SITB / SATUSEHAT (HL7 FHIR) | Nanti | Belum |
 
 ### Kader dan dokter
 
 | ID | Kebutuhan | Prioritas | Status prototipe |
 | --- | --- | --- | --- |
-| K-01 | Daftar tugas kunjungan rumah dari tindak lanjut petugas, dengan hitung sisa tablet | Sebaiknya | Ada (tugas dari dasbor muncul otomatis; hasil kunjungan belum tersimpan) |
-| K-02 | Pemeriksaan kontak serumah: data anggota keluarga, skrining gejala | Nanti | Ada (hasil belum tersimpan) |
-| D-01 | Antrean rujukan efek samping dan kasus sulit | Sebaiknya | Belum |
+| K-01 | Daftar tugas kunjungan rumah dari tindak lanjut petugas, dengan hitung sisa tablet | Sebaiknya | Ada, laporannya masuk ke dasbor |
+| K-02 | Pemeriksaan kontak serumah: data anggota keluarga, skrining gejala | Sebaiknya | Ada, tersimpan; balita diprioritaskan untuk terapi pencegahan |
+| K-03 | Riwayat laporan yang sudah dikirim | Sebaiknya | Ada |
+| D-01 | Antrean rujukan efek samping, dahak positif, dan kasus yang dirujuk petugas, berbentuk surat rujukan | Wajib | Ada |
+| D-02 | Keputusan dokter: lanjutkan, hentikan sementara, periksa lab, atau rujuk RS; langsung sampai ke HP pasien | Wajib | Ada |
 
 ## 8. Model skor risiko putus obat
 
@@ -226,7 +247,25 @@ Contoh faktor dan bobotnya di data demo:
 | Menjelang peralihan fase, dua minggu pertama pengobatan | 6–20 |
 | Faktor dasar (usia, jarak ke puskesmas) | 1–11 |
 
-Pada prototipe, faktor dan poin pasien demo sudah dihitung di data (tabel `faktor_risiko`). Pasien yang baru
+### Skor dihitung ulang dari kejadian
+
+Faktor di atas adalah keadaan awal pasien demo (tabel `faktor_risiko`). Setiap kejadian baru menambah atau
+mengurangi poin saat itu juga:
+
+| Kejadian | Poin | Setelah dokter memutuskan |
+| --- | --- | --- |
+| Keluhan ringan | 5 + 5 per gejala, paling banyak 20 | tetap |
+| Keluhan berat (kulit menguning, ruam melepuh, penglihatan kabur, muntah terus) | 70 | 28 |
+| Air kencing merah atau oranye | 0, karena itu efek wajar rifampisin | – |
+| Dahak bulan ke-2 masih positif | 40 | 25 |
+| Dahak bulan ke-5 atau akhir positif | 70 | 25 |
+| Kader berkunjung, pasien tidak di rumah | 15 | – |
+
+Skor paling tinggi 100. Skor selalu dihitung dari data dasar ditambah semua kejadian, jadi satu kejadian tidak
+mungkin terhitung dua kali. Dosis yang terlewat hari ini belum otomatis menambah poin, karena tanggal di demo
+dikunci.
+
+Pasien yang baru
 didaftarkan langsung mendapat faktor awal: dua minggu pertama pengobatan (10), belum punya PMO (15), dan tanpa
 persetujuan video (10). Aturan ini ada di `src/data/aturan.js` dan dipakai bersama oleh formulir dan API, begitu
 juga jumlah tablet KDT per berat badan:
@@ -239,8 +278,8 @@ juga jumlah tablet KDT per berat badan:
 | di atas 70 kg | 5 |
 | di bawah 30 kg | dosis khusus dari dokter |
 
-Versi berikutnya menghitung faktor otomatis dari data harian; bobotnya perlu dikalibrasi bersama tenaga kesehatan
-dan data kohort nyata.
+Semua bobot adalah usulan dan perlu dikalibrasi bersama tenaga kesehatan dan data kohort nyata. Caranya ada di
+[pengujian.md](pengujian.md#6-validasi-skor-risiko-rencana).
 
 ### Pra-cek video otomatis
 
@@ -262,29 +301,40 @@ tanda; keputusan menerima dosis selalu di tangan petugas.** Di prototipe, nilai 
 
 ## 10. Kebutuhan data dan informasi
 
+Ringkasannya di bawah; tabel lengkap per peran ada di [kebutuhan-data.md](kebutuhan-data.md).
+
 **Data yang dikumpulkan:** identitas pasien, berat badan, dasar diagnosis, persetujuan video, dan tanggal mulai
 pengobatan, tipe TBC, data PMO, status dosis harian,
-video dan hasil pra-cek, keputusan verifikasi, faktor risiko, jadwal ambil obat dan cek dahak, tindak lanjut
-petugas, catatan aktivitas. Skema lengkap dan diagram relasinya ada di [database.md](database.md).
+video dan hasil pra-cek, keputusan verifikasi, keluhan, keputusan dokter, hasil cek dahak, hasil kunjungan rumah,
+kontak serumah, pesan, jadwal, tindak lanjut petugas, dan hasil akhir pengobatan. Skema lengkap dan diagram relasinya ada di [database.md](database.md).
 
 **Informasi yang dihasilkan:** persentase kepatuhan per pasien dan per kohort, daftar pasien berisiko, strip dosis
-28 hari, antrean video, riwayat tindak lanjut, jadwal pemeriksaan yang akan datang.
+28 hari, antrean video, surat rujukan untuk dokter, daftar tugas kader, riwayat tindak lanjut, jadwal yang akan
+datang, dan hasil akhir.
 
 ## 11. Ruang lingkup prototipe
 
 | Ada di prototipe | Disimulasikan | Belum dibuat |
 | --- | --- | --- |
-| Landing page; aplikasi pasien (masuk, beranda, rekam, riwayat 180 hari, lapor keluhan, pencapaian); aplikasi PMO; aplikasi kader (tugas, kunjungan rumah, kontak serumah); dasbor petugas (hari ini, verifikasi, tindak lanjut, kohort, pencarian, pendaftaran pasien); API dan database untuk verifikasi, tindak lanjut, dan pendaftaran | Kamera dan pra-cek AI, kode SMS, halaman masuk petugas, antrean luring, "hari ini" dikunci ke 14 Desember 2026 | Autentikasi dan hak akses sungguhan, pengingat, tanya nakes, antrean rujukan dokter, penyimpanan laporan keluhan dan hasil kunjungan, integrasi SITB/SATUSEHAT |
+| Halaman depan | Kamera, video, dan pra-cek AI | Login dan hak akses sungguhan |
+| Aplikasi pasien: 13 layar | Kode SMS dan notifikasi HP | Model pra-cek video |
+| Aplikasi PMO: 6 layar | Halaman masuk petugas | Integrasi SITB dan SATUSEHAT |
+| Aplikasi kader: 5 layar | Tanpa sinyal, lewat tombol di samping HP | Laporan program (TB.03 dan sejenisnya) |
+| Dasbor petugas: hari ini, kabar masuk, verifikasi, tindak lanjut, cek dahak, tutup pengobatan, kohort, pendaftaran | "Hari ini" dikunci ke 14 Desember 2026 | Aplikasi di Play Store |
+| Halaman dokter: surat rujukan dan keputusan | | |
+| API dan database untuk semua catatan di atas | | |
+
+Kelima peran saling terhubung. Keluhan yang dikirim dari HP pasien langsung mengubah antrean petugas dan masuk ke
+meja dokter; keputusan dokter kembali ke HP pasien dan PMO.
 
 ## 12. Rencana pengembangan
 
-1. **Validasi:** uji kegunaan dengan petugas TB dan pasien (skor SUS, tugas pagi < 10 menit), kalibrasi bobot skor
-   bersama tenaga kesehatan.
-2. **Versi pakai pertama:** autentikasi dan hak akses per peran, pengingat, penyimpanan laporan keluhan ke antrean
-   rujukan dokter, mesin aturan skor risiko otomatis.
-3. **Lapangan:** hasil kunjungan kader dan kontak serumah tersimpan dan masuk ke dasbor, perekaman kamera sungguhan
-   dengan antrean luring.
-4. **Integrasi:** model pra-cek video sungguhan, sinkronisasi ke SITB/SATUSEHAT.
+1. **Validasi:** wawancara petugas TB, uji kegunaan (SUS ≥ 70, tugas pagi < 10 menit), dan kalibrasi bobot skor.
+   Rencananya ada di [pengujian.md](pengujian.md).
+2. **Versi pakai pertama:** login dan hak akses per peran, notifikasi HP sungguhan, perekaman kamera, faktor risiko dari
+   dosis harian dihitung setiap malam.
+3. **Lapangan:** uji coba di satu puskesmas dengan pengawasan tatap muka tetap berjalan sebagai pembanding.
+4. **Integrasi:** model pra-cek video sungguhan, sinkronisasi ke SITB dan SATUSEHAT.
 
 ## 13. Risiko dan mitigasi
 

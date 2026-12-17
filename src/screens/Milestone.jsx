@@ -1,3 +1,9 @@
+import { useState } from 'react'
+import Blister from '../components/Blister'
+import Icon from '../components/Icon'
+import { TOTAL_DAYS, addDays, fmtLong } from '../data/patients'
+import { SARI } from './PatientHome'
+
 const PATH = [
   [40, 228],
   [72, 214],
@@ -9,8 +15,28 @@ const PATH = [
   [246, 132],
 ]
 
+function KirimKabar({ onNanti, tab }) {
+  const [terkirim, setTerkirim] = useState(false)
+  return (
+    <>
+      <button className="ph-btn" onClick={() => setTerkirim(true)} disabled={terkirim} tabIndex={tab}>
+        {terkirim ? (
+          <>
+            <Icon name="check" size={18} stroke={2.6} /> Kabar terkirim ke Mas Dimas
+          </>
+        ) : (
+          'Kirim kabar ke keluarga'
+        )}
+      </button>
+      <button className="ph-link" onClick={onNanti} tabIndex={tab}>
+        {terkirim ? 'Kembali ke beranda' : 'Nanti saja'}
+      </button>
+    </>
+  )
+}
+
 /** Layar perayaan selesai fase intensif. play: jalankan animasi ilustrasi. */
-export default function Milestone({ play = true, interactive = false }) {
+export default function Milestone({ play = true, onSelesai, interactive = false }) {
   const tab = interactive ? 0 : -1
   return (
     <div className={`ph-screen ph-ms ${play ? 'is-play' : ''}`}>
@@ -50,13 +76,34 @@ export default function Milestone({ play = true, interactive = false }) {
             <span>berat badan</span>
           </div>
         </div>
-        <button className="ph-btn" tabIndex={tab}>
-          Kirim kabar ke keluarga
-        </button>
-        <button className="ph-link" tabIndex={tab}>
-          Nanti saja
-        </button>
+        <KirimKabar onNanti={onSelesai} tab={tab} />
       </div>
+    </div>
+  )
+}
+
+// 180 hari pengobatan Bu Sari dalam satu lembar: 176 diminum (6 lewat PMO), 4 terlewat
+const TERLEWAT = new Set([16, 58, 101, 133])
+const LEWAT_PMO = new Set([10, 41, 72, 73, 118, 150])
+const SEMUA_HARI = Array.from({ length: TOTAL_DAYS }, (_, i) => (TERLEWAT.has(i) ? 'm' : LEWAT_PMO.has(i) ? 'p' : 'o'))
+
+/** Hari ke-180: seluruh perjalanan dalam satu lembar blister yang sudah penuh. */
+export function Tuntas({ p = SARI, onSelesai, interactive = false }) {
+  const tab = interactive ? 0 : -1
+  return (
+    <div className="ph-screen ph-tuntas">
+      <p className="ph-tuntas__kicker">{fmtLong(addDays(p.startDate, TOTAL_DAYS - 1))}</p>
+      <p className="ph-tuntas__h">
+        Tuntas,
+        <br />
+        Bu Sari.
+      </p>
+      <Blister strip={SEMUA_HARI} size="xs" cols={15} tone="dark" animate step={9} delay={250} />
+      <p className="ph-tuntas__t">
+        <b>176 dari {TOTAL_DAYS} dosis</b> diminum. Dahak terakhir negatif, dan dokter menyatakan Bu Sari sembuh.
+      </p>
+      <KirimKabar onNanti={onSelesai} tab={tab} />
+      <p className="ph-tuntas__kaki">Kalau batuk 2 minggu atau lebih datang lagi, periksa ke puskesmas.</p>
     </div>
   )
 }

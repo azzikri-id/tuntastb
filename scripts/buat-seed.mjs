@@ -27,11 +27,14 @@ const video = []
 const faktor = []
 const jadwal = []
 const aktivitas = []
+const kontak = []
+const keluhan = []
+const dahak = []
 
 for (const p of PATIENTS) {
-  pasien.push([p.id, 'SKM', p.name, p.age, p.sex, p.desa, p.rt, p.phone, 'SO', toISODate(p.startDate)])
+  pasien.push([p.id, 'SKM', p.name, p.age, p.sex, p.desa, p.rt, p.phone, 'SO', toISODate(p.startDate), p.weight])
   if (p.pmo) pmo.push([p.id, p.pmo.name, p.pmo.rel])
-  p.strip.forEach((code, i) => {
+  p.base.strip.forEach((code, i) => {
     if (code === '-') return
     dosis.push([p.id, toISODate(addDays(TODAY, i - (STRIP_DAYS - 1))), STATUS[code]])
   })
@@ -39,10 +42,16 @@ for (const p of PATIENTS) {
     const [wajah, tablet, menelan] = p.video.checks.map((c) => Math.round(c.value * 1000) / 1000)
     video.push([p.id, toISODate(TODAY), p.video.recordedAt, p.video.duration, wajah, tablet, menelan])
   }
-  p.reasons.forEach((r, i) => faktor.push([p.id, r.pts, r.text, i + 1]))
+  p.base.reasons.forEach((r, i) => faktor.push([p.id, r.pts, r.text, i + 1]))
   jadwal.push([p.id, 'ambil_obat', toISODate(p.nextPickup), null])
   jadwal.push([p.id, 'cek_dahak', toISODate(p.nextSputum), p.sputumMonth])
   ;(p.log ?? []).forEach(([hari, teks]) => aktivitas.push([p.id, hari, teks]))
+  p.contacts.forEach((k) => kontak.push([k.id, p.id, k.nama, k.hubungan, k.umur]))
+  for (const e of p.events) {
+    if (e.jenis === 'keluhan') keluhan.push([p.id, JSON.stringify(e.gejala), e.sejak, e.tingkat, e.at])
+    else if (e.jenis === 'dahak') dahak.push([p.id, e.bulan, e.hasil, e.at])
+    else throw new Error(`peristiwa dasar "${e.jenis}" belum dipetakan ke seed`)
+  }
 }
 
 const sql = `-- Dibuat otomatis oleh scripts/buat-seed.mjs. Jangan diedit manual.
@@ -51,6 +60,16 @@ const sql = `-- Dibuat otomatis oleh scripts/buat-seed.mjs. Jangan diedit manual
 
 DELETE FROM verifikasi;
 DELETE FROM tindak_lanjut;
+DELETE FROM laporan_dosis;
+DELETE FROM laporan_keluhan;
+DELETE FROM kunjungan_rumah;
+DELETE FROM skrining_kontak;
+DELETE FROM kontak_serumah;
+DELETE FROM keputusan_dokter;
+DELETE FROM hasil_dahak;
+DELETE FROM hasil_akhir;
+DELETE FROM pesan;
+DELETE FROM pengingat;
 DELETE FROM video_dosis;
 DELETE FROM dosis_harian;
 DELETE FROM faktor_risiko;
@@ -69,7 +88,7 @@ ${inserts('petugas', ['id', 'puskesmas_id', 'nama', 'peran'], [
   ['PTG-03', 'SKM', 'Pak Udin', 'kader'],
 ])}
 
-${inserts('pasien', ['id', 'puskesmas_id', 'nama', 'umur', 'jenis_kelamin', 'desa', 'rt', 'telepon', 'tipe_tb', 'tanggal_mulai'], pasien)}
+${inserts('pasien', ['id', 'puskesmas_id', 'nama', 'umur', 'jenis_kelamin', 'desa', 'rt', 'telepon', 'tipe_tb', 'tanggal_mulai', 'berat_badan'], pasien)}
 
 ${inserts('pmo', ['pasien_id', 'nama', 'hubungan'], pmo)}
 
@@ -82,10 +101,16 @@ ${inserts('faktor_risiko', ['pasien_id', 'poin', 'alasan', 'urutan'], faktor)}
 ${inserts('jadwal', ['pasien_id', 'jenis', 'tanggal', 'bulan_ke'], jadwal)}
 
 ${inserts('aktivitas', ['pasien_id', 'hari', 'teks'], aktivitas)}
+
+${inserts('kontak_serumah', ['id', 'pasien_id', 'nama', 'hubungan', 'umur'], kontak)}
+
+${inserts('laporan_keluhan', ['pasien_id', 'gejala', 'sejak', 'tingkat', 'dibuat_pada'], keluhan)}
+
+${inserts('hasil_dahak', ['pasien_id', 'bulan_ke', 'hasil', 'dibuat_pada'], dahak)}
 `
 
 mkdirSync(new URL('../db/', import.meta.url), { recursive: true })
 writeFileSync(new URL('../db/seed.sql', import.meta.url), sql)
 console.log(
-  `db/seed.sql: ${pasien.length} pasien, ${dosis.length} dosis, ${video.length} video, ${faktor.length} faktor risiko, ${jadwal.length} jadwal, ${aktivitas.length} aktivitas`,
+  `db/seed.sql: ${pasien.length} pasien, ${dosis.length} dosis, ${video.length} video, ${faktor.length} faktor risiko, ${jadwal.length} jadwal, ${aktivitas.length} aktivitas, ${kontak.length} kontak serumah, ${keluhan.length} keluhan, ${dahak.length} hasil dahak`,
 )

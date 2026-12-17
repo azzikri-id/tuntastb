@@ -30,6 +30,7 @@ export default function App() {
       '/petugas': 'Hari ini · TuntasTB Petugas',
       '/kohort': 'Kohort · TuntasTB Petugas',
       '/daftar': 'Daftarkan pasien · TuntasTB Petugas',
+      '/dokter': 'Rujukan · TuntasTB Dokter',
       '/pasien': 'Aplikasi pasien · TuntasTB',
       '/pmo': 'Aplikasi PMO · TuntasTB',
       '/kader': 'Aplikasi kader · TuntasTB',
@@ -38,7 +39,7 @@ export default function App() {
     document.title = titles[route.path] ?? 'TuntasTB · Pendamping pengobatan TBC'
   }, [route.path])
 
-  const staff = { '/petugas': 'today', '/kohort': 'kohort', '/daftar': 'daftar' }[route.path]
+  const staff = { '/petugas': 'today', '/kohort': 'kohort', '/daftar': 'daftar', '/dokter': 'dokter' }[route.path]
   if (staff) return <StaffApp view={staff} query={route.query} />
   const peran = { '/pasien': 'pasien', '/pmo': 'pmo', '/kader': 'kader' }[route.path]
   if (peran) return <MobileDemo key={peran} role={peran} />

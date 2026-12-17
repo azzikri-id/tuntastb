@@ -12,7 +12,11 @@ import {
   fmtLong,
   fmtWithDay,
   initials,
+  jamLokal,
+  kabarUtama,
 } from '../data/patients'
+import { BULAN_DAHAK, HASIL_AKHIR, kalimatPeristiwa, syaratDahak } from '../data/peristiwa'
+import KabarLapangan from './KabarLapangan'
 
 const TODAY_LABEL = {
   o: 'Terverifikasi',
@@ -26,6 +30,7 @@ const GROUPS = [
   ['merah', 'skor 70 ke atas'],
   ['kuning', 'skor 40–69'],
   ['hijau', 'skor di bawah 40'],
+  ['selesai', 'pengobatan ditutup'],
 ]
 
 function Row({ p, active, done, onSelect }) {
@@ -36,7 +41,7 @@ function Row({ p, active, done, onSelect }) {
       onClick={() => onSelect(p.id)}
       aria-current={active ? 'true' : undefined}
     >
-      <span className="st-row__score">{p.score}</span>
+      <span className="st-row__score">{p.akhir ? <Icon name={HASIL_AKHIR[p.akhir.hasil].baik ? 'check' : 'flag'} size={16} stroke={2.4} /> : p.score}</span>
       <span className="st-row__main">
         <span className="st-row__name">
           <span className="st-row__nm">{p.name}</span>
@@ -50,10 +55,13 @@ function Row({ p, active, done, onSelect }) {
         <span className="st-row__why">
           {done ? (
             <>
-              <Icon name="check" size={12} stroke={3} /> {done.action} · {done.time}
+              <Icon name="check" size={12} stroke={3} />
+              <span>
+                {done.action} · {done.time}
+              </span>
             </>
           ) : (
-            p.reasons[0].text
+            <span>{p.reasons[0].text}</span>
           )}
         </span>
       </span>
@@ -61,18 +69,61 @@ function Row({ p, active, done, onSelect }) {
   )
 }
 
+const ICON_KABAR = { keluhan: 'note', pesan: 'chat', kunjungan: 'house', skrining: 'people' }
+
+/** Yang baru masuk dari HP pasien dan kader dan belum ditanggapi, ditambah pasien yang siap ditutup. */
+function KabarMasuk({ sum, onSelect }) {
+  if (!sum.masuk.length && !sum.siapTutup.length) return null
+  return (
+    <section className="st-masuk">
+      <header>
+        <b>Kabar masuk</b>
+        {sum.masuk.length > 0 && <span className="st-group__n">{sum.masuk.length}</span>}
+      </header>
+      <ul>
+        {sum.masuk.slice(0, 5).map((p) => {
+          const e = kabarUtama(p)
+          return (
+            <li key={p.id}>
+              <button onClick={() => onSelect(p.id)} className={e.tingkat === 'berat' ? 'is-berat' : ''}>
+                <Icon name={ICON_KABAR[e.jenis]} size={16} />
+                <span>
+                  <b>{p.name}</b> {kalimatPeristiwa(e)}
+                </span>
+                <time>{jamLokal(e.at)}</time>
+              </button>
+            </li>
+          )
+        })}
+        {sum.siapTutup.map((p) => (
+          <li key={p.id}>
+            <button onClick={() => onSelect(p.id)}>
+              <Icon name="flag" size={16} />
+              <span>
+                <b>{p.name}</b> Sampai di hari ke-{p.day}. Catat dahak akhir lalu tutup pengobatannya.
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Queue({ sum, selected, onSelect, greenOpen, setGreenOpen, handled }) {
   const greenAdh = adherence(sum.by.hijau.flatMap((p) => p.strip))
   return (
     <aside className="st-queue" aria-label="Antrean pasien">
+      <KabarMasuk sum={sum} onSelect={onSelect} />
       {GROUPS.map(([tier, hint]) => {
         const list = sum.by[tier]
+        if (tier === 'selesai' && !list.length) return null
         const collapsed = tier === 'hijau' && !greenOpen
         return (
           <section key={tier} className={`st-group tier-${tier}`}>
             <header className="st-group__head">
               <span className="tier-dot" />
-              <b>{TIER_LABEL[tier]}</b>
+              <b>{TIER_LABEL[tier] ?? 'Selesai'}</b>
               <span className="st-group__n">{list.length}</span>
               <span className="st-group__hint">{hint}</span>
               {tier === 'hijau' && (
@@ -120,31 +171,40 @@ function ScoreBar({ p }) {
   )
 }
 
+/** Catatan hari ini (jam di kiri), lalu riwayat hari-hari sebelumnya (nama hari di kiri). */
 function activity(p) {
-  if (p.log) return p.log.map(([day, text]) => ({ day, text }))
+  const hariIni = p.events
+    .filter((e) => !e.dasar && e.jenis !== 'pengingat')
+    .map((e) => ({ day: jamLokal(e.at), text: kalimatPeristiwa(e) }))
+    .reverse()
+  if (p.log) return [...hariIni, ...p.log.map(([day, text]) => ({ day, text }))]
   const out = []
-  for (let ago = 0; ago < 6 && out.length < 4; ago++) {
+  const dosisHariIni = p.events.some((e) => !e.dasar && (e.jenis === 'dosis' || e.jenis === 'verifikasi'))
+  for (let ago = dosisHariIni ? 1 : 0; ago < 6 && out.length < 4; ago++) {
     const code = p.strip[STRIP_DAYS - 1 - ago]
     const day = dayShort(addDays(TODAY, -ago))
+    if (ago === 1 && p.keluhan?.dasar) out.push({ day, text: kalimatPeristiwa(p.keluhan) })
     if (code === 'o') out.push({ day, text: 'Video diverifikasi · Ns. Rina' })
     if (code === 'p') out.push({ day, text: `Dikonfirmasi PMO (${p.pmo?.name ?? '-'})` })
     if (code === 'v') out.push({ day, text: 'Video masuk, menunggu verifikasi' })
     if (code === 'm') out.push({ day, text: 'Dosis terlewat, pengingat dikirim ke PMO' })
   }
   if (p.day === 1) out.push({ day: dayShort(TODAY), text: 'Didaftarkan, mulai minum obat hari ini' })
-  return out
+  return [...hariIni, ...out]
 }
 
-function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
+function Detail({ p, handled, onDialog, onBalas, onVideo, onBack }) {
   const today = p.strip[STRIP_DAYS - 1]
   const missed = p.strip.filter((c) => c === 'm').length
   const pmoDays = p.strip.filter((c) => c === 'p').length
   const adh = adherence(p.strip)
   const done = handled[p.id]
   const firstDay = addDays(TODAY, -(STRIP_DAYS - 1))
+  const akhir = p.akhir && HASIL_AKHIR[p.akhir.hasil]
+  const total = p.reasons.reduce((s, r) => s + r.pts, 0)
 
   return (
-    <section className={`st-detail tier-${p.tier}`} aria-label={`Detail ${p.name}`} key={p.id}>
+    <section className={`st-detail tier-${p.akhir ? 'selesai' : p.tier}`} aria-label={`Detail ${p.name}`} key={p.id}>
       <button className="st-back" onClick={onBack}>
         <Icon name="back" size={16} /> Daftar pasien
       </button>
@@ -157,18 +217,27 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
             {p.age} th · {p.sex === 'L' ? 'Laki-laki' : 'Perempuan'} · {p.id} · {p.desa} RT {p.rt}
           </p>
         </div>
-        <div className="st-dhead__score">
-          <span className="st-dhead__num">{p.score}</span>
-          <span className={`pill tier-${p.tier}`}>
-            <span className="tier-dot" /> {TIER_LABEL[p.tier]}
-          </span>
-        </div>
+        {akhir ? (
+          <div className="st-dhead__score">
+            <span className="st-dhead__akhir">{akhir.label}</span>
+            <span className="pill">ditutup {jamLokal(p.akhir.at)}</span>
+          </div>
+        ) : (
+          <div className="st-dhead__score">
+            <span className="st-dhead__num">{p.score}</span>
+            <span className={`pill tier-${p.tier}`}>
+              <span className="tier-dot" /> {TIER_LABEL[p.tier]}
+            </span>
+          </div>
+        )}
       </header>
 
       <div className="st-actions">
-        <button className="btn btn--sm" onClick={onFollowUp}>
-          <Icon name="note" size={16} /> Catat tindak lanjut <kbd className="kbd kbd--dark">A</kbd>
-        </button>
+        {!akhir && (
+          <button className="btn btn--sm" onClick={() => onDialog('tindak')}>
+            <Icon name="note" size={16} /> Catat tindak lanjut <kbd className="kbd kbd--dark">A</kbd>
+          </button>
+        )}
         <a className="btn btn--sm btn--ghost" href={`tel:${p.phone}`} onClick={(e) => e.preventDefault()}>
           <Icon name="phone" size={16} /> {p.phone}
         </a>
@@ -186,7 +255,7 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
         )}
       </div>
 
-      {today === 'v' && (
+      {today === 'v' && !akhir && (
         <button className="st-videobar" onClick={() => onVideo(p.id)}>
           <span className="st-videobar__icon">
             <Icon name="play" size={14} />
@@ -199,6 +268,7 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
       )}
 
       <div className="st-dgrid">
+        <KabarLapangan p={p} onBalas={(teks) => onBalas(p.id, teks)} />
         <section className="st-card st-why">
           <h3>Mengapa skornya {p.score}?</h3>
           <ScoreBar p={p} />
@@ -210,7 +280,9 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
               </li>
             ))}
           </ul>
-          <p className="st-foot">Skor dihitung dari aturan kepatuhan, efek samping, dan jadwal. Bukan diagnosis.</p>
+          <p className="st-foot">
+            Skor dihitung dari aturan kepatuhan, efek samping, dan jadwal{total > 100 ? `. Jumlahnya ${total}, dibatasi 100` : ''}. Bukan diagnosis.
+          </p>
         </section>
 
         <section className="st-card st-strip">
@@ -255,16 +327,19 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
             <span className="st-plan__now" style={{ left: `${(p.day / TOTAL_DAYS) * 100}%` }} />
           </div>
           <p className="st-plan__day">
-            <b>Hari ke-{p.day}</b> dari {TOTAL_DAYS} · Fase {p.phase}, {p.phaseLeft} hari lagi
+            <b>Hari ke-{p.day}</b> dari {TOTAL_DAYS} · Fase {p.phase}
+            {p.phaseLeft > 0 ? `, ${p.phaseLeft} hari lagi` : ', hari terakhir'}
           </p>
           <ul className="st-plan__list">
-            <li>
-              <Icon name="pill" size={16} />
-              <span>Ambil obat</span>
-              <b className={p.pickupLate ? 't-merah' : ''}>
-                {p.pickupLate ? `Terlambat ${p.pickupLate} hari` : fmtWithDay(p.nextPickup)}
-              </b>
-            </li>
+            {p.day < TOTAL_DAYS && !akhir && (
+              <li>
+                <Icon name="pill" size={16} />
+                <span>Ambil obat</span>
+                <b className={p.pickupLate ? 't-merah' : ''}>
+                  {p.pickupLate ? `Terlambat ${p.pickupLate} hari` : fmtWithDay(p.nextPickup)}
+                </b>
+              </li>
+            )}
             <li>
               <Icon name="flask" size={16} />
               <span>Cek dahak bulan ke-{p.sputumMonth}</span>
@@ -276,6 +351,27 @@ function Detail({ p, handled, onFollowUp, onVideo, onBack }) {
               <b>{fmtWithDay(p.startDate)}</b>
             </li>
           </ul>
+          {p.dahak.length > 0 && (
+            <ul className="st-dahak" aria-label="Hasil cek dahak">
+              {p.dahak.map((d) => (
+                <li key={d.bulan} className={`is-${d.hasil}`}>
+                  Dahak {BULAN_DAHAK[d.bulan]} <b>{d.hasil}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!akhir && (
+            <div className="st-plan__aksi">
+              {!syaratDahak(p.day)[2] && (
+                <button className="btn btn--sm btn--ghost" onClick={() => onDialog('dahak')}>
+                  <Icon name="flask" size={15} /> Catat hasil dahak
+                </button>
+              )}
+              <button className={`btn btn--sm ${p.day >= TOTAL_DAYS ? '' : 'btn--ghost'}`} onClick={() => onDialog('tutup')}>
+                <Icon name="flag" size={15} /> Tutup pengobatan
+              </button>
+            </div>
+          )}
         </section>
 
         <section className="st-card st-log">
@@ -300,7 +396,7 @@ const SUMBER = {
   lokal: ['is-off', 'Data lokal (tanpa database)'],
 }
 
-export default function Today({ sumber, sum, selected, onSelect, greenOpen, setGreenOpen, handled, pane, onBack, onFollowUp, onVideo }) {
+export default function Today({ sumber, sum, selected, onSelect, greenOpen, setGreenOpen, handled, pane, onBack, onDialog, onBalas, onVideo }) {
   const red = sum.by.merah
   const pendingRed = red.filter((p) => !handled[p.id]).length
   return (
@@ -362,7 +458,7 @@ export default function Today({ sumber, sum, selected, onSelect, greenOpen, setG
           setGreenOpen={setGreenOpen}
           handled={handled}
         />
-        <Detail p={selected} handled={handled} onFollowUp={onFollowUp} onVideo={onVideo} onBack={onBack} />
+        <Detail p={selected} handled={handled} onDialog={onDialog} onBalas={onBalas} onVideo={onVideo} onBack={onBack} />
       </div>
     </main>
   )

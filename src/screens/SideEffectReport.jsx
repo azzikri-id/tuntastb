@@ -1,52 +1,32 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import PhoneNav, { NAV_PASIEN } from './PhoneNav'
+import { Layar, NAV_PASIEN } from './PhoneNav'
+import { KELUHAN, SEJAK, tingkatKeluhan } from '../data/peristiwa'
 
-/*
- * Lapor efek samping dengan pemilahan tingkat bahaya (berbasis aturan).
- * berat: keluhan yang perlu diperiksa langsung hari itu juga.
- * Isi panduan adalah contoh untuk prototipe dan perlu ditinjau tenaga kesehatan.
- */
-const KELUHAN = [
-  { id: 'mual', label: 'Mual', saran: 'Minum obat sesudah makan ringan, atau menjelang tidur.' },
-  { id: 'nafsu', label: 'Tidak nafsu makan', saran: 'Makan sedikit-sedikit tapi sering.' },
-  { id: 'sendi', label: 'Nyeri sendi', saran: 'Petugas bisa memberi obat pereda nyeri. Jangan membeli obat sendiri tanpa bertanya.' },
-  { id: 'kesemutan', label: 'Kesemutan di kaki atau tangan', saran: 'Petugas mungkin memberi vitamin B6.' },
-  { id: 'gatal', label: 'Gatal tanpa ruam', saran: 'Biasanya ringan. Kalau muncul ruam, laporkan lagi.' },
-  {
-    id: 'kencing',
-    label: 'Air kencing merah atau oranye',
-    saran: 'Ini normal. Obat rifampisin membuat air kencing, keringat, dan air mata berwarna kemerahan.',
-    normal: true,
-  },
-  { id: 'kuning', label: 'Kulit atau mata menguning', berat: true },
-  { id: 'ruam', label: 'Ruam atau kulit melepuh', berat: true },
-  { id: 'mata', label: 'Penglihatan kabur atau sulit membedakan warna', berat: true },
-  { id: 'muntah', label: 'Muntah terus-menerus', berat: true },
-]
-const SEJAK = ['Hari ini', '2–3 hari', 'Lebih dari seminggu']
-
-function hasil(pilih) {
-  const dipilih = KELUHAN.filter((k) => pilih.includes(k.id))
-  if (dipilih.some((k) => k.berat)) return { tingkat: 'berat', dipilih }
-  if (dipilih.every((k) => k.normal)) return { tingkat: 'normal', dipilih }
-  return { tingkat: 'ringan', dipilih }
-}
-
-export default function SideEffectReport({ onNav, interactive = false }) {
+/** Lapor efek samping. Pemilahan tingkat bahayanya ada di src/data/peristiwa.js, sama dengan yang dipakai API. */
+export default function SideEffectReport({ onKirim, onNav, luring = false, interactive = false }) {
   const [pilih, setPilih] = useState([])
   const [sejak, setSejak] = useState(SEJAK[0])
   const [kirim, setKirim] = useState(false)
+  const [sibuk, setSibuk] = useState(false)
+  const [telepon, setTelepon] = useState(false)
   const tab = interactive ? 0 : -1
   const toggle = (id) => setPilih((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
+  const laporkan = async () => {
+    setSibuk(true)
+    const ok = await onKirim?.({ gejala: pilih, sejak })
+    setSibuk(false)
+    if (ok !== false) setKirim(true)
+  }
+
   if (kirim) {
-    const { tingkat, dipilih } = hasil(pilih)
+    const tingkat = tingkatKeluhan(pilih)
+    const dipilih = KELUHAN.filter((k) => pilih.includes(k.id))
     return (
-      <div className="ph-screen-wrap">
-        <div className="ph-screen ph-se">
+      <Layar kelas="ph-se" nav={NAV_PASIEN} active="keluhan" onNav={onNav} interactive={interactive}>
           <button className="ph-back" onClick={() => setKirim(false)} tabIndex={tab}>
-            <Icon name="back" size={18} /> Ubah keluhan
+            <Icon name="back" size={18} /> Lapor lagi
           </button>
 
           {tingkat === 'berat' && (
@@ -87,32 +67,33 @@ export default function SideEffectReport({ onNav, interactive = false }) {
           <div className="ph-card ph-sent">
             <span className="ph-avatar">R</span>
             <div>
-              <p className="ph-pmo__t">Laporan terkirim ke Ns. Rina</p>
+              <p className="ph-pmo__t">{luring ? 'Laporan tersimpan, menunggu sinyal' : 'Laporan terkirim ke Ns. Rina'}</p>
               <p className="ph-pmo__s">
-                {tingkat === 'berat' ? 'Petugas akan menelepon dalam 1 jam.' : 'Petugas akan membalas bila perlu.'} Keluhan
-                sejak: {sejak.toLowerCase()}.
+                {luring
+                  ? 'Kalau keluhanmu berat, jangan tunggu sinyal. Langsung ke puskesmas.'
+                  : tingkat === 'berat'
+                    ? 'Petugas akan menelepon dalam 1 jam.'
+                    : 'Petugas akan membalas bila perlu.'}{' '}
+                Keluhan sejak: {sejak.toLowerCase()}.
               </p>
             </div>
           </div>
 
           {tingkat === 'berat' ? (
-            <button className="ph-btn ph-btn--merah" tabIndex={tab}>
-              <Icon name="phone" size={20} /> Telepon puskesmas
+            <button className="ph-btn ph-btn--merah" onClick={() => setTelepon(true)} disabled={telepon} tabIndex={tab}>
+              <Icon name="phone" size={20} /> {telepon ? 'Menghubungi Puskesmas Sukamaju…' : 'Telepon puskesmas'}
             </button>
           ) : (
             <button className="ph-btn ph-btn--ghost" onClick={() => onNav?.('home')} tabIndex={tab}>
               Kembali ke beranda
             </button>
           )}
-        </div>
-        <PhoneNav items={NAV_PASIEN} active="keluhan" onNav={onNav} interactive={interactive} />
-      </div>
+      </Layar>
     )
   }
 
   return (
-    <div className="ph-screen-wrap">
-      <div className="ph-screen ph-se">
+    <Layar kelas="ph-se" nav={NAV_PASIEN} active="keluhan" onNav={onNav} interactive={interactive}>
         <p className="ph-title">Apa yang Bu Sari rasakan?</p>
         <p className="ph-hello">Boleh pilih lebih dari satu.</p>
 
@@ -142,12 +123,10 @@ export default function SideEffectReport({ onNav, interactive = false }) {
           ))}
         </div>
 
-        <button className="ph-btn" disabled={!pilih.length} onClick={() => setKirim(true)} tabIndex={tab}>
-          Kirim laporan
+        <button className="ph-btn" disabled={!pilih.length || sibuk} onClick={laporkan} tabIndex={tab}>
+          {sibuk ? 'Mengirim…' : 'Kirim laporan'}
         </button>
         <p className="ph-dose__note ph-center">Laporan langsung masuk ke petugas TB puskesmas.</p>
-      </div>
-      <PhoneNav items={NAV_PASIEN} active="keluhan" onNav={onNav} interactive={interactive} />
-    </div>
+    </Layar>
   )
 }

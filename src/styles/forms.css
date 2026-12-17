@@ -390,7 +390,9 @@
   grid-template-columns: minmax(320px, 0.9fr) 1.1fr;
 }
 .lg-art {
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -523,6 +525,8 @@
     grid-template-columns: 1fr;
   }
   .lg-art {
+    position: static;
+    height: auto;
     padding: 24px;
     gap: 24px;
   }

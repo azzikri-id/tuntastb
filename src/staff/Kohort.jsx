@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
+import { HASIL_AKHIR } from '../data/peristiwa'
 import {
   STRIP_DAYS,
   TIER_LABEL,
@@ -39,20 +40,20 @@ const LEGEND = [
   ['none', 'Belum mulai'],
 ]
 
-export default function Kohort({ patients, sum }) {
+/** Pasien aktif; yang pengobatannya sudah ditutup ada di saringan "Selesai". */
+export default function Kohort({ sum }) {
   const [tier, setTier] = useState('semua')
   const [phase, setPhase] = useState('semua')
   const [sort, setSort] = useState('risk')
 
   const rows = useMemo(
     () =>
-      patients
-        .filter((p) => (tier === 'semua' || p.tier === tier) && (phase === 'semua' || p.phase === phase))
-        .sort(SORTS[sort][1]),
-    [patients, tier, phase, sort],
+      (tier === 'semua' ? sum.aktif : sum.by[tier]).filter((p) => phase === 'semua' || p.phase === phase).sort(SORTS[sort][1]),
+    [sum, tier, phase, sort],
   )
   const firstDay = addDays(TODAY, -(STRIP_DAYS - 1))
-  const count = (t) => (t === 'semua' ? patients.length : sum.by[t].length)
+  const count = (t) => (t === 'semua' ? sum.aktif.length : sum.by[t].length)
+  const tiers = sum.by.selesai.length ? [...TIERS, ['selesai', 'Selesai']] : TIERS
 
   return (
     <main className="st-page st-kohort">
@@ -60,7 +61,7 @@ export default function Kohort({ patients, sum }) {
         <div>
           <p className="st-date">Kohort aktif · Puskesmas Sukamaju</p>
           <h1 className="kh-title">
-            {patients.length} pasien, {STRIP_DAYS} hari terakhir.
+            {sum.aktif.length} pasien, {STRIP_DAYS} hari terakhir.
             <span> Kepatuhan rata-rata {sum.adherence}%.</span>
           </h1>
         </div>
@@ -81,7 +82,7 @@ export default function Kohort({ patients, sum }) {
 
       <div className="kh-tools">
         <div className="kh-chips" role="group" aria-label="Saring risiko">
-          {TIERS.map(([k, label]) => (
+          {tiers.map(([k, label]) => (
             <button key={k} className={`kh-chip ${k !== 'semua' ? `tier-${k}` : ''} ${tier === k ? 'is-on' : ''}`} onClick={() => setTier(k)}>
               {k !== 'semua' && <span className="tier-dot" />}
               {label}
@@ -131,7 +132,7 @@ export default function Kohort({ patients, sum }) {
             <a
               key={p.id}
               href={`#/petugas?p=${p.id}`}
-              className={`kh-row tier-${p.tier}`}
+              className={`kh-row tier-${p.akhir ? 'selesai' : p.tier}`}
               role="row"
               style={{ '--i': Math.min(i, 20) }}
             >
@@ -143,7 +144,7 @@ export default function Kohort({ patients, sum }) {
               </span>
               <span role="cell" className="kh-phase">
                 <span>
-                  Hari {p.day} · <em>{p.phase}</em>
+                  {p.akhir ? HASIL_AKHIR[p.akhir.hasil].label : `Hari ${p.day}`} · <em>{p.phase}</em>
                 </span>
                 <span className="kh-phase__bar">
                   <span className="kh-phase__int" style={{ width: `${(INTENSIVE_DAYS / TOTAL_DAYS) * 100}%` }} />
@@ -157,7 +158,7 @@ export default function Kohort({ patients, sum }) {
                 {adh}%
               </span>
               <span role="cell" className="kh-num">
-                <span className="kh-score">{p.score}</span>
+                <span className="kh-score">{p.akhir ? '–' : p.score}</span>
               </span>
             </a>
           )

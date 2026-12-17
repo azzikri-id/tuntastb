@@ -25,6 +25,7 @@ const COMMANDS = [
   { id: 'daftar', label: 'Daftarkan pasien baru', icon: 'plus', run: () => (window.location.hash = '/daftar') },
   { id: 'patient', label: 'Lihat aplikasi pasien', icon: 'user', run: () => (window.location.hash = '/pasien') },
   { id: 'kader', label: 'Lihat aplikasi kader', icon: 'house', run: () => (window.location.hash = '/kader') },
+  { id: 'dokter', label: 'Lihat halaman dokter', icon: 'stetoskop', run: () => (window.location.hash = '/dokter') },
   { id: 'reset', label: 'Atur ulang demo saya', icon: 'sync', run: ({ resetDemo }) => resetDemo() },
   { id: 'home', label: 'Ke halaman depan TuntasTB', icon: 'home', run: () => (window.location.hash = '/') },
   { id: 'keluar', label: 'Keluar', icon: 'logout', run: () => (window.location.hash = '/masuk') },
@@ -51,7 +52,7 @@ export default function CommandPalette({ patients, onClose, onPick }) {
       ? patients
           .filter((p) => norm(`${p.name} ${p.id} ${p.desa}`).includes(t))
           .sort((a, b) => rank(a) - rank(b) || b.score - a.score)
-      : patients.filter((p) => p.tier !== 'hijau').slice(0, 5)
+      : patients.filter((p) => p.tier !== 'hijau' && !p.akhir).slice(0, 5)
     )
       .slice(0, 7)
       .map((p) => ({ type: 'patient', key: p.id, id: p.id, p }))
@@ -125,7 +126,7 @@ export default function CommandPalette({ patients, onClose, onPick }) {
                     <span className="st-palette__text">
                       <b>{it.p.name}</b>
                       <small>
-                        {it.p.id} · {it.p.desa} · {TIER_LABEL[it.p.tier]}
+                        {it.p.id} · {it.p.desa} · {it.p.akhir ? 'Selesai' : TIER_LABEL[it.p.tier]}
                       </small>
                     </span>
                     <Blister strip={it.p.strip.slice(-14)} size="xs" cols={14} />
