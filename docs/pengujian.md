@@ -98,7 +98,8 @@ Penguji hanya melihat layar, tanpa melihat kode. Semua skenario bisa diulang di
 ### Sistem asli
 
 Dijalankan di [`/app`](https://tuntastb.pages.dev/app) pada server lokal dengan akun sungguhan untuk tiap peran. Pergantian hari diandaikan
-dengan memundurkan tanggal di database uji.
+dengan memundurkan tanggal di database uji. A-01 sampai A-08 dan A-12 diulang di situs yang tayang pada 18 Desember 2026
+dengan akun uji yang lalu dihapus, ditambah 40 kali masuk berturut-turut tanpa gagal.
 
 | ID | Langkah | Hasil yang diharapkan | Hasil |
 | --- | --- | --- | --- |
