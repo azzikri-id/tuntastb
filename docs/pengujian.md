@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | 1. Uji unit | Aturan klinis, skor risiko, hitungan harian, pengingat | `npm test` | 26 dari 26 lulus |
 | 2. Uji API | Demo: penyimpanan, validasi, pemisahan sesi | `npm run test:api` | 21 dari 21 lulus |
-| | Sistem asli: akun, hak akses, video, hitungan harian | `npm run test:app` | 27 dari 27 lulus |
+| | Sistem asli: akun, hak akses, video, hitungan harian | `npm run test:app` | 28 dari 28 lulus |
 | 3. Uji kotak hitam | Alur lengkap antarperan di browser | Skenario di bagian 3 | 34 dari 34 sesuai |
 | 4. Uji kegunaan | Mudah dipakai orang sungguhan atau tidak | SUS dan tugas terpandu | Belum dilakukan |
 | 5. Uji pra-cek video | Ketepatan pemeriksaan otomatis | Dibandingkan dengan keputusan petugas | Menunggu model sungguhan |

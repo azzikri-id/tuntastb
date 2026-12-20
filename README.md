@@ -10,6 +10,7 @@
   <a href="https://tuntastb.pages.dev/#/masuk"><b>Coba demo, tanpa akun</b></a> ·
   <a href="https://tuntastb.pages.dev/app">Masuk ke aplikasi</a> ·
   <a href="docs/sistem-asli.md">Sistem asli</a> ·
+  <a href="docs/perintah.md">Contekan perintah</a> ·
   <a href="docs/prd.md">PRD</a> ·
   <a href="docs/pengujian.md">Pengujian</a>
 </p>
@@ -45,6 +46,7 @@ Proyek mata kuliah **Pengembangan Aplikasi Informatika Medis**. Semua data pasie
 | Dokumen | Isi |
 | --- | --- |
 | [Sistem asli](docs/sistem-asli.md) | Beda demo dan sistem asli, cara mulai memakai, hak akses tiap peran, video, tanpa sinyal, pengingat, keamanan, database, API, pemasangan |
+| [Contekan perintah](docs/perintah.md) | Perintah siap salin per masalah: membuat kode petugas, lupa kata sandi, melihat dan mengosongkan database, memperbarui web, arti pesan error |
 | [PRD](docs/prd.md) | Latar belakang dan sumber data, tujuan dan metrik, pengguna, use case, alur kerja, kebutuhan fungsional beserta statusnya, model skor risiko, kebutuhan non-fungsional, risiko, rencana pengembangan |
 | [Proses bisnis](docs/proses-bisnis.md) | Diagram alur per peran: keadaan sekarang, dosis harian, keluhan, kunjungan rumah, penutupan pengobatan |
 | [Kebutuhan data](docs/kebutuhan-data.md) | Informasi yang dibutuhkan tiap peran, data yang dikumpulkan, aturan mutu data, privasi, pemetaan FHIR |
@@ -274,7 +276,7 @@ pekerja/          Worker terjadwal untuk pengingat
 migrations/       skema database demo
 migrations-app/   skema database sistem asli
 scripts/          generator data demo, penyiapan sistem asli, dan semua uji
-docs/             sistem asli, PRD, proses bisnis, kebutuhan data, database, API, pengujian, tangkapan layar
+docs/             sistem asli, contekan perintah, PRD, proses bisnis, kebutuhan data, database, API, pengujian, tangkapan layar
 ```
 
 ## Batasan

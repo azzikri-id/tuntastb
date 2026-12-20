@@ -20,7 +20,7 @@ TuntasTB punya dua pintu yang memakai layar yang sama:
 ## Mulai memakai
 
 1. **Petugas pertama** membuka tautan aktivasi dari `npm run app:akun -- --remote`, lalu mengisi nama, nomor HP, dan kata
-   sandinya sendiri.
+   sandinya sendiri. Langkah lengkapnya, termasuk kalau semua petugas lupa kata sandi, ada di [contekan perintah](perintah.md).
 2. Petugas mengisi profil puskesmas: nama, kode singkat, jam loket, dan desa di wilayahnya.
 3. Di halaman **Tim**, petugas menambah dokter dan kader. Di **Daftarkan pasien**, petugas mendaftarkan pasien dan PMO-nya.
 4. Setiap orang baru mendapat **kode masuk**: kode QR untuk dipindai di tempat, atau tautan yang dikirim lewat WhatsApp.
@@ -195,7 +195,7 @@ npm install
 npm run app:siap     # rahasia lokal dan tabel sistem asli
 npm run dev:full     # http://127.0.0.1:8788/app
 npm run app:akun     # di terminal lain: tautan aktivasi petugas pertama
-npm run test:app     # 27 uji API, hanya untuk server lokal
+npm run test:app     # 28 uji API, hanya untuk server lokal
 ```
 
 Kamera dan pemberitahuan butuh `127.0.0.1`, `localhost`, atau HTTPS.

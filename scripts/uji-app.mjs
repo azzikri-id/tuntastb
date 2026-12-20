@@ -346,6 +346,18 @@ it('menghapus pendaftaran yang keliru ikut menghapus akun dan catatannya', async
   sql(`DELETE FROM pasien WHERE id='${idLain}'`)
 })
 
+it('kode petugas tidak hangus kalau nomor HP-nya sudah dipakai akun lain', async () => {
+  const kode = execFileSync(process.execPath, ['scripts/akun-pertama.mjs'], { encoding: 'utf8' }).match(/k=([A-Z0-9-]+)/)[1]
+  const baru = new Orang()
+  const isi = { nama: 'Ns. Petugas Darurat', hp: hpPetugas }
+  const r = await baru.kirim('aktivasi', { kode, sandi: 'sandi-darurat', ...isi }, { harap: 409 })
+  assert.ok(r.galat.hp)
+  assert.equal(baru.kue, '')
+  await baru.aktifkan(kode, 'sandi-darurat', { ...isi, hp: acakHp() })
+  assert.equal((await baru.ambil('saya')).saya.nama, 'Ns. Petugas Darurat')
+  await new Orang().kirim('masuk', { kelompok: 'staf', hp: hpPetugas, sandi: 'sandi-petugas' }) // akun lama tidak terganggu
+})
+
 let gagal = 0
 for (const [nama, fn] of uji) {
   try {

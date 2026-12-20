@@ -18,6 +18,7 @@ import {
 import { endpointSah, kunciPublik } from './notif.js'
 
 const PERAN_STAF = ['petugas_tb', 'dokter', 'kader']
+const hpBentrok = (e) => /UNIQUE/i.test(String(e?.message))
 
 /* ---------- masuk ---------- */
 
@@ -101,14 +102,23 @@ export async function aktivasi({ request, env, db }) {
     if (Object.keys(galat).length) throw new Tolak(400, Object.values(galat)[0], galat)
   }
   const s = await buatSandi(b.sandi, env.LADA)
-  // kode dihapus di transaksi yang sama: dua orang dengan kode yang sama tidak mungkin sama-sama berhasil
-  const [terpakai] = await db.batch([
-    db.prepare(`DELETE FROM kode_aktivasi WHERE kode_hash = ?`).bind(await sidik(rapikanKode(b.kode))),
-    db.prepare(`DELETE FROM sesi_masuk WHERE akun_id = ?`).bind(a.id),
-  ])
+  // Satu transaksi: dua orang dengan kode yang sama tidak mungkin sama-sama berhasil, dan kalau nomor HP-nya bentrok
+  // semuanya dibatalkan sehingga kodenya masih bisa dipakai dengan nomor lain.
+  const kode = await sidik(rapikanKode(b.kode))
+  const masihAda = `EXISTS (SELECT 1 FROM kode_aktivasi WHERE kode_hash = ?)`
+  let terpakai
+  try {
+    ;[terpakai] = await db.batch([
+      db.prepare(`UPDATE akun SET nama = ?, hp = ?, sandi_hash = ?, sandi_garam = ?, sandi_putaran = ? WHERE id = ? AND ${masihAda}`).bind(nama, hp, s.hash, s.garam, s.putaran, a.id, kode),
+      db.prepare(`DELETE FROM sesi_masuk WHERE akun_id = ? AND ${masihAda}`).bind(a.id, kode),
+      db.prepare(`DELETE FROM kode_aktivasi WHERE kode_hash = ?`).bind(kode),
+    ])
+  } catch (e) {
+    if (hpBentrok(e)) throw new Tolak(409, 'Nomor HP ini sudah dipakai akun lain. Pakai nomor lain, kodenya masih berlaku.', { hp: 'Sudah dipakai akun lain. Pakai nomor lain.' })
+    throw e
+  }
   if (!terpakai.meta.changes) throw new Tolak(409, 'Kode ini baru saja dipakai.')
   await db.batch([
-    db.prepare(`UPDATE akun SET nama = ?, hp = ?, sandi_hash = ?, sandi_garam = ?, sandi_putaran = ? WHERE id = ?`).bind(nama, hp, s.hash, s.garam, s.putaran, a.id),
     jejak(db, a.id, a.peran === 'pasien' && a.setuju_video ? 'aktivasi_setuju_video' : 'aktivasi'),
     naikkanVersi(db, a.puskesmas_id),
   ])
@@ -211,7 +221,7 @@ export async function tambahTim({ request, db, akun }) {
       jejak(db, akun.id, `tambah_${b.peran}`, nama),
     ])
   } catch (e) {
-    if (/UNIQUE/i.test(String(e?.message))) throw new Tolak(409, 'Nomor HP ini sudah dipakai akun lain.', { hp: 'Sudah dipakai akun lain.' })
+    if (hpBentrok(e)) throw new Tolak(409, 'Nomor HP ini sudah dipakai akun lain.', { hp: 'Sudah dipakai akun lain.' })
     throw e
   }
   return json({ ok: true, id: baru.id, kode: [{ peran: b.peran, nama, hp, ...(await buatKode(db, baru.id)) }] }, 201)

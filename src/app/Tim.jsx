@@ -38,7 +38,7 @@ export function FormPuskesmas({ awal, tombol, onSimpan }) {
       <Kolom label="Nama puskesmas" galat={galat.nama} lebar>
         <input value={f.nama} onChange={ubah('nama')} placeholder="Puskesmas Sukamaju" />
       </Kolom>
-      <Kolom label="Kode singkat" galat={galat.kode} hint="Untuk nomor register, mis. TB-SKM-0001">
+      <Kolom label="Kode singkat" galat={galat.kode} hint="2–5 huruf singkatan nama. Dipakai di nomor pasien, mis. TB-SKM-0001">
         <input value={f.kode} onChange={ubah('kode')} maxLength={5} placeholder="SKM" style={{ textTransform: 'uppercase' }} />
       </Kolom>
       <Kolom label="Jam loket TB" galat={galat.jam}>
