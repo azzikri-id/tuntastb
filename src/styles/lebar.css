@@ -1,0 +1,200 @@
+/*
+ * Aplikasi pasien, PMO, dan kader di layar selebar laptop (sistem asli saja).
+ * Di HP susunannya tidak berubah: satu kolom, navigasi di bawah. Di sini navigasinya pindah ke atas seperti dasbor petugas,
+ * dan tiap <Kolom> benar-benar menjadi kolom. Batas tinggi 500px supaya HP yang dimiringkan tetap memakai susunan HP.
+ */
+@media (min-width: 900px) and (min-height: 500px) {
+  body:has(.hp-nyata) {
+    background: var(--krem);
+  }
+  .hp-nyata {
+    --isi: 560px;
+    max-width: none;
+    box-shadow: none;
+  }
+  .hp-nyata:has(.ph-kolom ~ .ph-kolom) {
+    --isi: 880px;
+  }
+
+  /* ---------- isi layar ---------- */
+  .hp-nyata .ph-screen {
+    --tepi: max(32px, calc((100% - var(--isi)) / 2));
+    zoom: 1.12;
+    padding-inline: var(--tepi);
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .hp-nyata .ph-screen-wrap > .ph-screen {
+    padding-top: 104px;
+    padding-bottom: 56px;
+  }
+  .hp-nyata .ph-screen:has(> .ph-kolom ~ .ph-kolom) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 44px;
+    align-content: start;
+  }
+  .hp-nyata .ph-screen:has(> .ph-kolom ~ .ph-kolom) > :not(.ph-kolom, .ph-sun) {
+    grid-column: 1 / -1;
+  }
+  .hp-nyata .ph-kolom {
+    display: block;
+    min-width: 0;
+    margin-top: 22px;
+  }
+  .hp-nyata .ph-kolom > :first-child,
+  .hp-nyata .ph-kolom > :first-child:not(.ph-card) > .ph-sec:first-child {
+    margin-top: 0;
+  }
+
+  /* ---------- navigasi ---------- */
+  .hp-nyata .ph-nav {
+    top: 14px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 99px;
+    background: var(--daun-3);
+    color: var(--krem);
+    box-shadow: 0 16px 34px -16px rgb(20 32 27 / 0.6);
+    zoom: 1;
+  }
+  .hp-nyata .ph-nav__merek {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 8px;
+    padding: 0 16px 0 8px;
+    border-right: 1px solid rgb(255 255 255 / 0.14);
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--sage-2);
+  }
+  .hp-nyata .ph-nav span,
+  .hp-nyata .ph-nav button {
+    flex-direction: row;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 99px;
+    font-family: var(--f-head);
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--sage-2);
+    transition: background 0.2s, color 0.2s;
+  }
+  .hp-nyata .ph-nav button:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: var(--krem);
+  }
+  .hp-nyata .ph-nav .is-active {
+    background: var(--kunyit-muda);
+    color: var(--tinta);
+  }
+  .hp-nyata .ph-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hp-nyata .ph-nav__merek svg {
+    width: 24px;
+    height: 24px;
+  }
+  /* isi yang digulir memudar di balik navigasi, bukan di tepi bawah; selebar isi saja supaya matahari di pojok tetap utuh */
+  .hp-nyata .ph-screen-wrap::after {
+    top: 0;
+    bottom: auto;
+    inset-inline: max(0px, calc(50% - 510px));
+    height: 92px;
+    background: linear-gradient(var(--krem) 62%, rgb(245 239 228 / 0));
+  }
+
+  /* ---------- penyesuaian per layar ---------- */
+  .hp-nyata .ph-sun {
+    width: 260px;
+    height: 260px;
+    top: -84px;
+    right: -70px;
+  }
+  .hp-nyata .ph-pick {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hp-nyata .ph-kosong {
+    margin-top: 34px;
+  }
+  .hp-nyata .ph-btn {
+    cursor: pointer;
+  }
+  /* layar tanpa navigasi: kunjungan, konfirmasi, percakapan, rekam, pencapaian */
+  .hp-nyata .hp-layar > .ph-screen {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .hp-nyata .hp-layar > .ph-chat {
+    --isi: 680px;
+    padding-block: 0;
+    overflow: hidden;
+  }
+  .hp-nyata .ph-chat__top {
+    padding: 24px 0 14px;
+  }
+  .hp-nyata .ph-chat__isi {
+    padding-inline: 0;
+  }
+  .hp-nyata .ph-chat__tulis {
+    padding: 12px 0 24px;
+  }
+  .hp-nyata .ph-balon {
+    max-width: 68%;
+  }
+  .hp-nyata .hp-layar > .ph-rec {
+    --isi: 440px;
+    padding-block: 20px;
+    zoom: 1;
+  }
+  .hp-nyata .hp-layar > .ph-ms {
+    --isi: 880px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    align-content: safe center;
+    column-gap: 36px;
+  }
+  .hp-nyata .ph-ms__art {
+    margin-top: 0;
+    border-radius: 28px;
+    background: var(--krem);
+  }
+  .hp-nyata .hp-layar > .ph-tuntas {
+    --isi: 480px;
+    align-content: safe center;
+  }
+
+  .hp-pesan {
+    left: 50%;
+    right: auto;
+    bottom: 28px;
+    translate: -50% 0;
+    width: max-content;
+    max-width: 480px;
+  }
+  /* pilihan "Huruf lebih besar" tetap terasa di atas ukuran layar lebar */
+  .hp-nyata .is-besar .ph-screen {
+    zoom: 1.28;
+  }
+  .hp-nyata .is-besar .ph-nav {
+    zoom: 1.12;
+  }
+}
+
+/* lebarnya belum cukup untuk isi dan matahari berdampingan */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .hp-nyata .ph-sun {
+    display: none;
+  }
+}

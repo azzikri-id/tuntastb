@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Layar, Lonceng, NAV_KADER } from './PhoneNav'
+import { Kolom, Layar, Lonceng, NAV_KADER } from './PhoneNav'
 import { TODAY, fmtWithDay, iniHari, initials, waktuPeristiwa } from '../data/patients'
 import { ORANG, pencatat } from '../data/orang'
 import { tabletKdt } from '../data/aturan'
@@ -51,6 +51,26 @@ function Tugas({ selesai, onClick, tab, avatar, kelasAvatar = '', children }) {
   )
 }
 
+/** Belum ada pasien atau kunjungan untuk kader ini. Rumah di atas bukit, bukitnya sama dengan layar pencapaian pasien. */
+function BelumAdaTugas() {
+  return (
+    <div className="ph-kosong">
+      <svg viewBox="0 0 320 170" aria-hidden="true">
+        <circle cx="76" cy="62" r="30" fill="#F6DDB0" />
+        <path d="M0 128 Q90 62 190 108 T320 92 V170 H0z" fill="#CFE0D6" />
+        <path d="M0 152 Q110 104 210 132 T320 124 V170 H0z" fill="#B9CFC4" />
+        <path d="M40 170 C96 160 92 146 138 144 S196 138 206 122" fill="none" stroke="#FFFDF8" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 13" />
+        <path d="M188 78 h44 v46 h-44z" fill="#FFFDF8" />
+        <path d="M180 82 L210 54 L240 82z" fill="#2F5D50" />
+        <path d="M204 100 h13 v24 h-13z" fill="#E8A33D" />
+        <path d="M194 90 h8 v8 h-8z M219 90 h8 v8 h-8z" fill="#CFE0D6" />
+      </svg>
+      <p className="ph-kosong__t">Belum ada tugas hari ini</p>
+      <p>Tugasmu muncul di sini kalau petugas mendaftarkan pasien baru di desamu, atau meminta kunjungan rumah.</p>
+    </div>
+  )
+}
+
 /** Daftar tugas kader hari ini. */
 export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = false }) {
   const tab = interactive ? 0 : -1
@@ -65,47 +85,57 @@ export function KaderTasks({ tugas, onOpen, onContacts, onNav, interactive = fal
         <Lonceng ada={kunjungan.some((t) => t.baru && !t.selesai)} onClick={() => onNav?.('kd-riwayat')} interactive={interactive} />
       </header>
 
-      <p className="ph-kd__big">
-        {sisa ? (
-          <>
-            <span>{sisa} tugas</span> hari ini
-          </>
-        ) : (
-          'Semua tugas selesai'
-        )}
-      </p>
+      {!kunjungan.length && !keluarga.length ? (
+        <BelumAdaTugas />
+      ) : (
+        <>
+          <p className="ph-kd__big">
+            {sisa ? (
+              <>
+                <span>{sisa} tugas</span> hari ini
+              </>
+            ) : (
+              'Semua tugas selesai'
+            )}
+          </p>
 
-      <p className="ph-sec">Kunjungan rumah</p>
-      {!kunjungan.length && <p className="ph-syarat">Belum ada kunjungan yang ditugaskan.</p>}
-      <ul className="ph-tasks">
-        {kunjungan.map(({ p, baru, alasan, dari, catatan, selesai }) => (
-          <Tugas key={p.id} selesai={selesai} onClick={() => onOpen(p.id)} tab={tab} avatar={initials(p.name)} kelasAvatar={`tier-${p.tier}`}>
-            <b>
-              {p.name}
-              {baru && !selesai && <em>Baru</em>}
-            </b>
-            <small>
-              {p.desa} RT {p.rt}
-            </small>
-            <span className="ph-task__why">{selesai ? `Laporan terkirim ke ${ORANG.petugas.panggil}` : catatan || alasan}</span>
-            <span className="ph-task__from">{dari}</span>
-          </Tugas>
-        ))}
-      </ul>
+          <Kolom>
+            <p className="ph-sec">Kunjungan rumah</p>
+            {!kunjungan.length && <p className="ph-syarat">Belum ada kunjungan yang ditugaskan.</p>}
+            <ul className="ph-tasks">
+              {kunjungan.map(({ p, baru, alasan, dari, catatan, selesai }) => (
+                <Tugas key={p.id} selesai={selesai} onClick={() => onOpen(p.id)} tab={tab} avatar={initials(p.name)} kelasAvatar={`tier-${p.tier}`}>
+                  <b>
+                    {p.name}
+                    {baru && !selesai && <em>Baru</em>}
+                  </b>
+                  <small>
+                    {p.desa} RT {p.rt}
+                  </small>
+                  <span className="ph-task__why">{selesai ? `Laporan terkirim ke ${ORANG.petugas.panggil}` : catatan || alasan}</span>
+                  <span className="ph-task__from">{dari}</span>
+                </Tugas>
+              ))}
+            </ul>
+          </Kolom>
 
-      <p className="ph-sec">Pemeriksaan kontak serumah</p>
-      {!keluarga.length && <p className="ph-syarat">Semua keluarga sudah diperiksa.</p>}
-      <ul className="ph-tasks">
-        {keluarga.map(({ p, selesai }) => (
-          <Tugas key={p.id} selesai={selesai} onClick={() => onContacts(p.id)} tab={tab} avatar={<Icon name="people" size={18} />}>
-            <b>Keluarga {p.name}</b>
-            <small>
-              {p.desa} RT {p.rt} · {p.contacts.length ? `${p.contacts.length} orang` : 'belum didata'}
-            </small>
-            <span className="ph-task__why">{selesai ? `Hasil terkirim ke ${ORANG.petugas.panggil}` : 'Skrining gejala TBC untuk semua yang serumah'}</span>
-          </Tugas>
-        ))}
-      </ul>
+          <Kolom>
+            <p className="ph-sec">Pemeriksaan kontak serumah</p>
+            {!keluarga.length && <p className="ph-syarat">Tidak ada keluarga yang perlu diperiksa.</p>}
+            <ul className="ph-tasks">
+              {keluarga.map(({ p, selesai }) => (
+                <Tugas key={p.id} selesai={selesai} onClick={() => onContacts(p.id)} tab={tab} avatar={<Icon name="people" size={18} />}>
+                  <b>Keluarga {p.name}</b>
+                  <small>
+                    {p.desa} RT {p.rt} · {p.contacts.length ? `${p.contacts.length} orang` : 'belum didata'}
+                  </small>
+                  <span className="ph-task__why">{selesai ? `Hasil terkirim ke ${ORANG.petugas.panggil}` : 'Skrining gejala TBC untuk semua yang serumah'}</span>
+                </Tugas>
+              ))}
+            </ul>
+          </Kolom>
+        </>
+      )}
     </Layar>
   )
 }
@@ -351,7 +381,7 @@ export function KontakKosong({ onNav, interactive = false }) {
   return (
     <Layar kelas="ph-se" nav={NAV_KADER} active="kd-contacts" onNav={onNav} interactive={interactive}>
       <p className="ph-title">Kontak serumah</p>
-      <p className="ph-syarat">Semua keluarga di wilayahmu sudah diperiksa. Kalau ada pasien baru, keluarganya muncul di sini.</p>
+      <p className="ph-syarat">Tidak ada keluarga yang perlu diperiksa sekarang. Kalau ada pasien baru di desamu, keluarganya muncul di sini.</p>
     </Layar>
   )
 }

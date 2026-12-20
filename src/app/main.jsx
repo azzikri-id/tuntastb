@@ -10,6 +10,7 @@ import '../styles/staff.css'
 import '../styles/mobile.css'
 import '../styles/forms.css'
 import '../styles/app.css'
+import '../styles/lebar.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

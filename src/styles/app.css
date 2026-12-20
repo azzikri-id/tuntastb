@@ -136,6 +136,7 @@
     background: var(--krem-2);
   }
   .hp-nyata {
+    max-width: 560px; /* tablet tegak; layar laptop diatur di lebar.css */
     box-shadow: 0 0 0 1px var(--line);
   }
 }

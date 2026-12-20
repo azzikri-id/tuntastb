@@ -1,6 +1,6 @@
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
-import { Layar, Lonceng, NAV_PASIEN } from './PhoneNav'
+import { Kolom, Layar, Lonceng, NAV_PASIEN } from './PhoneNav'
 import {
   INTENSIVE_DAYS,
   PATIENTS,
@@ -182,40 +182,42 @@ export default function PatientHome({ p = SARI, today = p.strip[STRIP_DAYS - 1],
         <Lonceng ada={adaKabar} onClick={() => onNav?.('kabar')} interactive={interactive} />
       </header>
 
-      <section className="ph-hero">
-        <p className="ph-day">
-          Hari ke-<span>{p.day}</span>
-        </p>
-        <p className="ph-sub">dari {TOTAL_DAYS} hari pengobatan</p>
-        <div className="ph-track" aria-hidden="true">
-          <span className="ph-track__phase" style={{ width: `${(INTENSIVE_DAYS / TOTAL_DAYS) * 100}%` }} />
-          <span className="ph-track__fill" style={{ width: `${Math.min(100, (p.day / TOTAL_DAYS) * 100)}%` }} />
-        </div>
-        <span className="ph-chip">
-          Fase {p.phase} · {sisaHari > 0 ? `${sisaHari} hari lagi` : 'hari terakhir'}
-        </span>
-      </section>
+      <Kolom>
+        <section className="ph-hero">
+          <p className="ph-day">
+            Hari ke-<span>{p.day}</span>
+          </p>
+          <p className="ph-sub">dari {TOTAL_DAYS} hari pengobatan</p>
+          <div className="ph-track" aria-hidden="true">
+            <span className="ph-track__phase" style={{ width: `${(INTENSIVE_DAYS / TOTAL_DAYS) * 100}%` }} />
+            <span className="ph-track__fill" style={{ width: `${Math.min(100, (p.day / TOTAL_DAYS) * 100)}%` }} />
+          </div>
+          <span className="ph-chip">
+            Fase {p.phase} · {sisaHari > 0 ? `${sisaHari} hari lagi` : 'hari terakhir'}
+          </span>
+        </section>
 
-      <section className="ph-strip">
-        <div className="ph-strip__head">
-          <span>7 hari terakhir</span>
-          <span className="ph-strip__count">{wajib ? `${done} dari ${wajib} dosis diminum` : 'mulai hari ini'}</span>
-        </div>
-        <Blister strip={week} size="md" cols={7} tone="dark" />
-        <div className="ph-strip__labels">
-          {labels.map((l, i) => (
-            <span key={i} className={i === 6 ? 'is-today' : ''}>
-              {i === 6 ? 'Hari ini' : l}
-            </span>
-          ))}
-        </div>
-      </section>
+        <section className="ph-strip">
+          <div className="ph-strip__head">
+            <span>7 hari terakhir</span>
+            <span className="ph-strip__count">{wajib ? `${done} dari ${wajib} dosis diminum` : 'mulai hari ini'}</span>
+          </div>
+          <Blister strip={week} size="md" cols={7} tone="dark" />
+          <div className="ph-strip__labels">
+            {labels.map((l, i) => (
+              <span key={i} className={i === 6 ? 'is-today' : ''}>
+                {i === 6 ? 'Hari ini' : l}
+              </span>
+            ))}
+          </div>
+        </section>
 
-      {a && <Arahan p={p} a={a} onNav={onNav} tab={tab} />}
-      {(!a?.tahan || today !== 't') && <DoseCard p={p} today={today} onRecord={onRecord} interactive={interactive} />}
+        {a && <Arahan p={p} a={a} onNav={onNav} tab={tab} />}
+        {(!a?.tahan || today !== 't') && <DoseCard p={p} today={today} onRecord={onRecord} interactive={interactive} />}
+      </Kolom>
 
       {!p.akhir && (
-        <>
+        <Kolom>
           <div className="ph-pair">
             <button className="ph-card ph-mini" onClick={() => onNav?.('jadwal')} tabIndex={tab}>
               <Icon name="pill" size={18} />
@@ -265,7 +267,7 @@ export default function PatientHome({ p = SARI, today = p.strip[STRIP_DAYS - 1],
               </p>
             </div>
           </div>
-        </>
+        </Kolom>
       )}
     </Layar>
   )

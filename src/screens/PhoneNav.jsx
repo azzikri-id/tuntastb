@@ -1,4 +1,6 @@
 import Icon from '../components/Icon'
+import { LogoMark } from '../components/Logo'
+import { ORANG } from '../data/orang'
 
 export const NAV_PASIEN = [
   ['home', 'home', 'Beranda'],
@@ -19,10 +21,19 @@ export const NAV_KADER = [
   ['kd-akun', 'user', 'Akun'],
 ]
 
-/** Navigasi bawah aplikasi HP. Di halaman depan (interactive = false) hanya gambar. */
+/**
+ * Navigasi bawah aplikasi HP. Di halaman depan (interactive = false) hanya gambar.
+ * Di sistem asli, layar selebar laptop memindahkannya ke atas beserta nama puskesmas (src/styles/lebar.css).
+ */
 export default function PhoneNav({ items, active, onNav, interactive = false }) {
   return (
     <nav className="ph-nav" aria-label="Navigasi aplikasi">
+      {ORANG.nyata && (
+        <div className="ph-nav__merek">
+          <LogoMark size={24} />
+          {ORANG.puskesmas.nama}
+        </div>
+      )}
       {items.map(([id, icon, label]) => {
         const on = id === active
         const isi = (
@@ -43,6 +54,11 @@ export default function PhoneNav({ items, active, onNav, interactive = false }) 
       })}
     </nav>
   )
+}
+
+/** Kelompok isi layar. Di HP tidak berpengaruh apa-apa; di layar lebar tiap kelompok menjadi satu kolom (src/styles/lebar.css). */
+export function Kolom({ children }) {
+  return <div className="ph-kolom">{children}</div>
 }
 
 /** Kerangka layar dengan navigasi bawah. */

@@ -12,6 +12,8 @@
 
 Lapisan 1 dan 2 berjalan otomatis di GitHub setiap kali ada perubahan kode. Lapisan 3 terakhir dijalankan 17
 Desember 2026 di Chrome. Tata letaknya diperiksa di layar laptop, tablet 820 piksel, dan HP 360, 390, dan 412 piksel.
+Aplikasi pasien, PMO, dan kader di sistem asli juga diperiksa di lebar 768, 900, 1366, dan 1920 piksel, HP yang dimiringkan,
+dan huruf besar.
 
 ## 1. Uji unit
 

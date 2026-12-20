@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Layar, NAV_PASIEN, NAV_PMO } from './PhoneNav'
+import { Kolom, Layar, NAV_PASIEN, NAV_PMO } from './PhoneNav'
 import { SARI } from './PatientHome'
 import { HARI_TAMPIL, INTENSIVE_DAYS, TODAY, TOTAL_DAYS, addDays, fmtLong } from '../data/patients'
 import { ORANG, sebutPasien } from '../data/orang'
@@ -52,63 +52,67 @@ export function Jadwal({ p = SARI, onNav, onTanya, interactive = false }) {
       </button>
       <p className="ph-title">Jadwal ke puskesmas</p>
 
-      <section className="ph-tiket">
-        <div className="ph-tiket__tgl">
-          <small>{HARI_TAMPIL.bulan(dekat.tgl)}</small>
-          <b>{dekat.tgl.getDate()}</b>
-          <small>{HARI_TAMPIL.hari(dekat.tgl)}</small>
-        </div>
-        <div className="ph-tiket__isi">
-          <p className="ph-tiket__t">{dekat.jenis === 'obat' ? 'Ambil obat' : 'Cek dahak'}</p>
-          <p>
-            {sisa < 0 ? `Terlambat ${-sisa} hari, datang secepatnya` : sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : `${sisa} hari lagi`}, {ORANG.puskesmas.jam}
-          </p>
-          <p>Loket TB, {ORANG.puskesmas.nama}</p>
-        </div>
-      </section>
-      <p className="ph-sec">Yang dibawa</p>
-      <ul className="ph-bawa">
-        <li>Sisa obat di rumah, walaupun tinggal sedikit</li>
-        <li>Kartu pengobatan TB</li>
-        <li>Masker</li>
-      </ul>
-      <button
-        className="ph-btn ph-btn--ghost"
-        onClick={() => onTanya?.(`Saya tidak bisa datang ${fmtLong(dekat.tgl)}. Boleh ganti hari?`)}
-        tabIndex={tab}
-      >
-        Tidak bisa datang? Minta ganti hari
-      </button>
-
-      <p className="ph-sec">Berikutnya</p>
-      <ol className="ph-runut">
-        {(semua ? nanti : nanti.slice(0, 4)).map((j) => (
-          <li key={`${j.jenis}${j.hari}`} className={j.jenis === 'dahak' ? 'is-dahak' : ''}>
-            <span className="ph-runut__icon">
-              <Icon name={j.hari === TOTAL_DAYS ? 'flag' : j.jenis === 'obat' ? 'pill' : 'flask'} size={15} />
-            </span>
-            <span>
-              {j.hari === TOTAL_DAYS ? 'Cek dahak akhir, selesai' : j.jenis === 'obat' ? 'Ambil obat' : 'Cek dahak'}
-              <small>hari ke-{j.hari}</small>
-            </span>
-            <b>
-              {j.tgl.getDate()} {HARI_TAMPIL.bulan(j.tgl)}
-            </b>
-          </li>
-        ))}
-      </ol>
-      {!semua && nanti.length > 4 && (
-        <button className="ph-link" onClick={() => setSemua(true)} tabIndex={tab}>
-          Lihat semua sampai hari ke-{TOTAL_DAYS}
+      <Kolom>
+        <section className="ph-tiket">
+          <div className="ph-tiket__tgl">
+            <small>{HARI_TAMPIL.bulan(dekat.tgl)}</small>
+            <b>{dekat.tgl.getDate()}</b>
+            <small>{HARI_TAMPIL.hari(dekat.tgl)}</small>
+          </div>
+          <div className="ph-tiket__isi">
+            <p className="ph-tiket__t">{dekat.jenis === 'obat' ? 'Ambil obat' : 'Cek dahak'}</p>
+            <p>
+              {sisa < 0 ? `Terlambat ${-sisa} hari, datang secepatnya` : sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : `${sisa} hari lagi`}, {ORANG.puskesmas.jam}
+            </p>
+            <p>Loket TB, {ORANG.puskesmas.nama}</p>
+          </div>
+        </section>
+        <p className="ph-sec">Yang dibawa</p>
+        <ul className="ph-bawa">
+          <li>Sisa obat di rumah, walaupun tinggal sedikit</li>
+          <li>Kartu pengobatan TB</li>
+          <li>Masker</li>
+        </ul>
+        <button
+          className="ph-btn ph-btn--ghost"
+          onClick={() => onTanya?.(`Saya tidak bisa datang ${fmtLong(dekat.tgl)}. Boleh ganti hari?`)}
+          tabIndex={tab}
+        >
+          Tidak bisa datang? Minta ganti hari
         </button>
-      )}
+      </Kolom>
 
-      <p className="ph-sec">Cara mengambil dahak</p>
-      <ol className="ph-cara">
-        {CARA_DAHAK.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ol>
+      <Kolom>
+        <p className="ph-sec">Berikutnya</p>
+        <ol className="ph-runut">
+          {(semua ? nanti : nanti.slice(0, 4)).map((j) => (
+            <li key={`${j.jenis}${j.hari}`} className={j.jenis === 'dahak' ? 'is-dahak' : ''}>
+              <span className="ph-runut__icon">
+                <Icon name={j.hari === TOTAL_DAYS ? 'flag' : j.jenis === 'obat' ? 'pill' : 'flask'} size={15} />
+              </span>
+              <span>
+                {j.hari === TOTAL_DAYS ? 'Cek dahak akhir, selesai' : j.jenis === 'obat' ? 'Ambil obat' : 'Cek dahak'}
+                <small>hari ke-{j.hari}</small>
+              </span>
+              <b>
+                {j.tgl.getDate()} {HARI_TAMPIL.bulan(j.tgl)}
+              </b>
+            </li>
+          ))}
+        </ol>
+        {!semua && nanti.length > 4 && (
+          <button className="ph-link" onClick={() => setSemua(true)} tabIndex={tab}>
+            Lihat semua sampai hari ke-{TOTAL_DAYS}
+          </button>
+        )}
+
+        <p className="ph-sec">Cara mengambil dahak</p>
+        <ol className="ph-cara">
+          {CARA_DAHAK.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ol>
+      </Kolom>
     </Layar>
   )
 }

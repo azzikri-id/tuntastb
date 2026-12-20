@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Blister from '../components/Blister'
 import Icon from '../components/Icon'
-import { Layar, Lonceng, NAV_PMO } from './PhoneNav'
+import { Kolom, Layar, Lonceng, NAV_PMO } from './PhoneNav'
 import { SARI, arahan } from './PatientHome'
 import { STRIP_DAYS, TODAY, addDays, dayShort, fmtWithDay, jamLokal, waktuPeristiwa } from '../data/patients'
 import { ORANG, namaDepan, sebutLengkap, sebutPasien } from '../data/orang'
@@ -75,14 +75,15 @@ export function PmoHome({ p = SARI, adaKabar, onConfirm, onIngatkan, onNav, inte
 
   return (
     <Layar kelas="ph-pmo-home" nav={NAV_PMO} active="pmo-home" onNav={onNav} interactive={interactive}>
-        <header className="ph-top">
-          <div>
-            <p className="ph-hello">Halo, {namaDepan(ORANG.saya?.nama ?? p.pmo.name)}</p>
-            <p className="ph-name">Mendampingi {sebutLengkap(p)}</p>
-          </div>
-          <Lonceng ada={adaKabar} onClick={() => onNav?.('pmo-kabar')} interactive={interactive} />
-        </header>
+      <header className="ph-top">
+        <div>
+          <p className="ph-hello">Halo, {namaDepan(ORANG.saya?.nama ?? p.pmo.name)}</p>
+          <p className="ph-name">Mendampingi {sebutLengkap(p)}</p>
+        </div>
+        <Lonceng ada={adaKabar} onClick={() => onNav?.('pmo-kabar')} interactive={interactive} />
+      </header>
 
+      <Kolom>
         <DosisIbu p={p} onConfirm={onConfirm} onIngatkan={onIngatkan} tab={tab} />
 
         <section className="ph-card ph-pmo-week">
@@ -98,7 +99,9 @@ export function PmoHome({ p = SARI, adaKabar, onConfirm, onIngatkan, onNav, inte
             ))}
           </div>
         </section>
+      </Kolom>
 
+      <Kolom>
         <section className="ph-card ph-news">
           <p className="ph-sec">Kabar dari {dia}</p>
           {p.keluhan ? (
@@ -121,6 +124,7 @@ export function PmoHome({ p = SARI, adaKabar, onConfirm, onIngatkan, onNav, inte
             </ul>
           </section>
         )}
+      </Kolom>
     </Layar>
   )
 }

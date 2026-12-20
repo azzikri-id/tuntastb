@@ -236,7 +236,8 @@
 .ph-se {
   padding: 52px 18px 100px;
 }
-.ph-se > .ph-btn {
+.ph-se > .ph-btn,
+.ph-se > .ph-kolom > .ph-btn {
   margin-top: 18px;
 }
 .ph-se .ph-seg {
@@ -670,7 +671,42 @@
   color: var(--merah);
 }
 
+/* pengelompok isi layar dan merek di navigasi: baru berpengaruh di layar lebar (lebar.css) */
+.ph-kolom {
+  display: contents;
+}
+.ph-nav__merek {
+  display: none;
+}
+
 /* ---------- kader ---------- */
+.ph-kosong {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ph-kosong svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto 18px;
+  border-radius: 24px;
+  background: var(--krem-2);
+}
+.ph-kosong p {
+  max-width: 340px;
+  margin-inline: auto;
+}
+.ph-kosong__t {
+  margin-bottom: 4px;
+  font-family: var(--f-head);
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--tinta);
+}
 .ph-kd {
   padding: 52px 18px 100px;
 }

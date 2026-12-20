@@ -11,6 +11,7 @@ TuntasTB punya dua pintu yang memakai layar yang sama:
 | Video | Gambar simulasi | Direkam kamera HP, ditonton petugas, lalu dihapus |
 | Dosis terlewat | Sudah ada di data contoh | Dihitung sendiri setiap hari |
 | Di HP | Di dalam bingkai HP | Satu layar penuh, bisa dipasang di layar utama, jalan tanpa sinyal |
+| Di laptop | Tetap di dalam bingkai HP | Menu di atas, isi dua kolom |
 | Pengingat | Contoh tampilan | Pemberitahuan HP sungguhan |
 | Database | `tuntastb-db` | `tuntastb-asli`, terpisah sepenuhnya |
 
